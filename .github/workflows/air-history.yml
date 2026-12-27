@@ -1,6 +1,10 @@
 name: air-history
 on:
   workflow_dispatch:
+    inputs:
+      cities:
+        description: City ids, separated by spaces
+        default: delhi mumbai bengaluru hyderabad chennai
 permissions:
   contents: write
 jobs:
@@ -12,8 +16,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
       - run: pip install -r requirements.txt
-      - run: python scripts/download_air_history.py "$RUNNER_TEMP/air" delhi
+      - run: python scripts/download_air_history.py "$RUNNER_TEMP/air" $CITIES
         env:
+          CITIES: ${{ inputs.cities }}
           OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
       - name: Publish as the air-history branch (one commit, replaced each time)
         run: |

@@ -1,6 +1,6 @@
-"""Download hourly PM2.5 history for one city's stations, and matching past forecasts.
+"""Download hourly PM2.5 history for each city's stations, and matching past forecasts.
 
-    python scripts/download_air_history.py OUTPUT_FOLDER delhi
+    python scripts/download_air_history.py OUTPUT_FOLDER delhi mumbai
 """
 import sys
 import time
@@ -82,4 +82,6 @@ def main(out: Path, city_id: str) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), sys.argv[2])
+    for name in sys.argv[2:]:
+        print("==", name, flush=True)
+        main(Path(sys.argv[1]) / name, name)
