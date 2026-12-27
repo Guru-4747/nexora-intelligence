@@ -82,7 +82,24 @@ def rain(fc: pd.DataFrame, city, dark: bool) -> go.Figure:
     return _layout(fig, "mm in the hour", 260)
 
 
-def station_map(df: pd.DataFrame, pm25: pd.DataFrame, city, dark: bool, describe, place=None) -> go.Figure:
+def pollutant_day(hours: pd.DataFrame, city, dark: bool) -> go.Figure:
+    """Middle station value each hour, with the range that covers most stations."""
+    ink, g = INK[dark], hours.groupby("hour")["value"]
+    q = pd.DataFrame({"low": g.quantile(0.1), "mid": g.median(), "high": g.quantile(0.9)}).asfreq("h")
+    x, fig = _local(q.index.to_series(), city.timezone), go.Figure()
+    fig.add_scatter(x=x, y=q["high"], mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip")
+    fig.add_scatter(x=x, y=q["low"], mode="lines", line=dict(width=0), fill="tonexty",
+                    fillcolor="rgba(37,125,224,0.18)", name="Most stations", hoverinfo="skip")
+    fig.add_scatter(x=x, y=q["mid"], mode="lines", name="Middle station",
+                    line=dict(color=ink["measured"], width=2), hovertemplate="%{y:.0f} µg/m³")
+    _layout(fig, "µg/m³", 320)
+    fig.update_yaxes(rangemode="tozero")
+    fig.update_xaxes(tickformat="%H:%M\n%d %b", dtick=6 * 3_600_000)
+    return fig
+
+
+def station_map(df: pd.DataFrame, pm25: pd.DataFrame, city, dark: bool, describe, place=None,
+                scale: str = "PM2.5<br>µg/m³") -> go.Figure:
     ink, fig = INK[dark], go.Figure()
     if len(pm25):
         fig.add_scattermap(lat=pm25["latitude"], lon=pm25["longitude"], mode="markers",
@@ -90,7 +107,7 @@ def station_map(df: pd.DataFrame, pm25: pd.DataFrame, city, dark: bool, describe
         fig.add_scattermap(
             lat=pm25["latitude"], lon=pm25["longitude"], mode="markers", name="PM2.5 station",
             marker=dict(size=15, color=pm25["value"], colorscale=RAMP[::-1] if dark else RAMP,
-                        colorbar=dict(title="PM2.5<br>µg/m³", thickness=12, len=0.8)),
+                        colorbar=dict(title=scale, thickness=12, len=0.8)),
             text=[describe(r) for r in pm25.itertuples()], hovertemplate="%{text}<extra></extra>",
             showlegend=False)
     airport = df[(df["source"] == "metar") & (df["metric"] == "temperature")]

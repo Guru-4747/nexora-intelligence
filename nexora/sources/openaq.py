@@ -1,7 +1,9 @@
 """Measured air quality from OpenAQ stations. Needs a free key in OPENAQ_API_KEY."""
 import logging
 import math
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 from nexora.config import openaq_key
@@ -69,32 +71,85 @@ def parse_latest(payload: dict, station: dict, city, now: datetime) -> list:
     return records
 
 
-def fetch(cities) -> list:
-    headers = {"X-API-Key": openaq_key() or ""}
-    records, errors, calls = [], [], 0
-
-    def get(path, params=None):
-        nonlocal calls
-        calls += 1
-        time.sleep(PAUSE)
-        return get_json(URL + path, params, headers)
-
-    for city in cities:
-        try:
-            now = datetime.now(timezone.utc)
-            stations = active_stations(get("/locations", {"bbox": bbox(city), "limit": 1000}), city, now)
-        except Exception as e:
-            errors.append(f"{city.name}: {e}")
-            continue
-        for s in stations:
-            try:
-                records += parse_latest(get(f"/locations/{s['id']}/latest", {"limit": 100}),
-                                        s, city, datetime.now(timezone.utc))
-            except Exception as e:
-                errors.append(f"{city.name} station {s['id']}: {e}")
-    for e in errors:
-        log.warning("OpenAQ %s", e)
-    if errors and not records:
-        raise RuntimeError(errors[0])
-    log.info("OpenAQ used %d requests", calls)
+def parse_hours(payload: dict, station: dict, parameter: dict, city, now: datetime) -> list:
+    """Averages of whole hours. observed_at is the end of the hour."""
+    records = []
+    for r in payload.get("results", []):
+        add(records, city_id=city.id, location_id=f"openaq-{station['id']}",
+            location_name=station.get("name") or f"Station {station['id']}",
+            latitude=station["coordinates"]["latitude"], longitude=station["coordinates"]["longitude"],
+            metric=f"{parameter['name']}_1h", value=r["value"],
+            unit=parameter["units"].replace("\u03bc", "\u00b5"),
+            observed_at=datetime.fromisoformat(r["period"]["datetimeTo"]["utc"]), retrieved_at=now,
+            source="openaq_hours", data_type=DataType.OBSERVED, coverage_note="Average of the hour")
     return records
+
+
+class _Client:
+    """Paced requests, and errors kept so one bad station does not stop the rest."""
+
+    def __init__(self):
+        self.headers = {"X-API-Key": openaq_key() or ""}
+        self.errors, self.calls = [], 0
+        self._turn, self._next = threading.Lock(), 0.0
+
+    def get(self, path, params=None, timeout=10):
+        """Several requests may be open at once, but they start PAUSE apart."""
+        with self._turn:
+            time.sleep(max(0.0, self._next - time.monotonic()))
+            self._next = time.monotonic() + PAUSE
+            self.calls += 1
+        return get_json(URL + path, params, self.headers, timeout=timeout)
+
+    def attempt(self, label, work) -> list:
+        try:
+            return work()
+        except Exception as e:
+            self.errors.append(f"{label}: {e}")
+            return []
+
+    def stations(self, city) -> list:
+        return self.attempt(city.name, lambda: active_stations(
+            self.get("/locations", {"bbox": bbox(city), "limit": 1000}), city, datetime.now(timezone.utc)))
+
+    def finish(self, records) -> list:
+        for e in self.errors[:20]:
+            log.warning("OpenAQ %s", e)
+        log.info("OpenAQ used %d requests, %d failed", self.calls, len(self.errors))
+        if self.errors and not records:
+            raise RuntimeError(self.errors[0])
+        return records
+
+
+def fetch(cities) -> list:
+    """The newest reading of every sensor."""
+    api, records = _Client(), []
+    def one(job):
+        city, s = job
+        return api.attempt(f"{city.name} station {s['id']}", lambda: parse_latest(
+            api.get(f"/locations/{s['id']}/latest", {"limit": 100}), s, city, datetime.now(timezone.utc)))
+
+    jobs = [(c, s) for c in cities for s in api.stations(c)]
+    with ThreadPoolExecutor(4) as pool:
+        for found in pool.map(one, jobs):
+            records += found
+    return api.finish(records)
+
+
+def fetch_hours(cities, hours: int = 30) -> list:
+    """Hourly averages of the last 30 hours, so missed runs leave no gap."""
+    api, records = _Client(), []
+    since = (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def one(job):
+        city, s, x = job
+        return api.attempt(f"{city.name} sensor {x['id']}", lambda: parse_hours(
+            api.get(f"/sensors/{x['id']}/hours", {"datetime_from": since, "limit": 100}),
+            s, x["parameter"], city, datetime.now(timezone.utc)))
+
+    jobs = [(c, s, x) for c in cities for s in api.stations(c) for x in s["sensors"]
+            if x["parameter"]["name"] in WANTED]
+    with ThreadPoolExecutor(4) as pool:
+        for found in pool.map(one, jobs):
+            records += found
+    return api.finish(records)

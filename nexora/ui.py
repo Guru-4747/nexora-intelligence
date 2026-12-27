@@ -7,7 +7,7 @@ import streamlit as st
 from nexora.config import City, load_cities
 from nexora.freshness import age_text, badge
 
-SOURCE = {"metar": "Airport METAR", "open_meteo": "Open-Meteo", "openaq": "OpenAQ",
+SOURCE = {"metar": "Airport METAR", "open_meteo": "Open-Meteo", "openaq": "OpenAQ", "openaq_hours": "OpenAQ hourly averages",
           "history": "The saved history on GitHub"}
 TYPE = {"observed": "Observed", "model_estimate": "Model estimate", "forecast": "Forecast"}
 METRIC = {

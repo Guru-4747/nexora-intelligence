@@ -15,7 +15,8 @@ from nexora.config import data_dir, load_cities, openaq_key
 from nexora.sources import metar, open_meteo, openaq
 
 log = logging.getLogger("nexora")
-SOURCES = {"metar": metar.fetch, "open_meteo": open_meteo.fetch, "openaq": openaq.fetch}
+SOURCES = {"metar": metar.fetch, "open_meteo": open_meteo.fetch, "openaq": openaq.fetch,
+           "openaq_hours": openaq.fetch_hours}
 
 
 def check_setup() -> None:
@@ -37,7 +38,7 @@ def run(names=None) -> dict:
     for name in names or SOURCES:
         started = datetime.now(timezone.utc).isoformat(timespec="seconds")
         entry = {"last_run": started, "last_success": status.get(name, {}).get("last_success")}
-        if name == "openaq" and not openaq_key():
+        if name.startswith("openaq") and not openaq_key():
             entry |= {"state": "skipped", "detail": "OPENAQ_API_KEY is not set"}
         else:
             try:

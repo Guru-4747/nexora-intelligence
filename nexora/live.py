@@ -108,7 +108,7 @@ def snapshot() -> tuple[pd.DataFrame, list[str]]:
         h = pool.submit(history)
         (m_df, m_bad), (o_df, o_bad), (h_df, h_bad) = m.result(), o.result(), h.result()
     df = _join([h_df, m_df, o_df])
-    df = df[df["data_type"] != "forecast"]
+    df = df[(df["data_type"] != "forecast") & (df["source"] != "openaq_hours")]
     down = [n for n, bad in (("metar", m_bad), ("open_meteo", o_bad), ("history", h_bad)) if bad]
     return store.latest(df), down
 

@@ -4,6 +4,7 @@
 """
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -11,42 +12,29 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from nexora import http  # noqa: E402
-from nexora.config import load_cities, openaq_key  # noqa: E402
+from nexora.config import load_cities  # noqa: E402
 from nexora.sources import openaq  # noqa: E402
 
-START = datetime(2024, 1, 20, tzinfo=timezone.utc)
-PAUSE = 1.6  # leaves room for the hourly collector, which shares the key
+START = datetime(2025, 2, 18, tzinfo=timezone.utc)
 VARIABLES = ["temperature_2m", "relative_humidity_2m", "wind_speed_10m", "wind_direction_10m",
              "cloud_cover", "pressure_msl", "precipitation", "boundary_layer_height"]
 
 
-def get(path, params):
-    for attempt in range(5):
-        time.sleep(PAUSE + 20 * attempt)
+def sensor_window(api, job) -> list:
+    """Hourly averages of one sensor for up to 40 days. Longer requests time out."""
+    sensor, start, stop = job
+    for attempt in range(4):
+        time.sleep(5 * attempt)
         try:
-            return http.get_json(openaq.URL + path, params, {"X-API-Key": openaq_key()}, timeout=60)
+            data = api.get(f"/sensors/{sensor}/hours", {
+                "datetime_from": f"{start:%Y-%m-%dT%H:%M:%SZ}", "datetime_to": f"{stop:%Y-%m-%dT%H:%M:%SZ}",
+                "limit": 1000}, timeout=60)
+            return [(sensor, r["period"]["datetimeTo"]["utc"], r["value"],
+                     (r.get("coverage") or {}).get("percentComplete")) for r in data["results"]]
         except Exception as e:
-            print("retry", path, str(e)[:120], flush=True)
-    return None
-
-
-def sensor_hours(sensor: int, end: datetime) -> list:
-    rows, page = [], 1
-    while True:
-        data = get(f"/sensors/{sensor}/hours", {
-            "datetime_from": START.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "datetime_to": end.strftime("%Y-%m-%dT%H:%M:%SZ"), "limit": 1000, "page": page})
-        if data is None:
-            print("gave up on sensor", sensor, "page", page)
-            return rows
-        if page == 1 and data["results"]:
-            print("sample", data["results"][0])
-        for r in data["results"]:
-            rows.append((r["period"]["datetimeTo"]["utc"], r["value"],
-                         (r.get("coverage") or {}).get("percentComplete")))
-        if len(data["results"]) < 1000:
-            return rows
-        page += 1
+            error = str(e)[:100]
+    print("gave up", sensor, f"{start:%Y-%m-%d}", error, flush=True)
+    return []
 
 
 def main(out: Path, city_id: str) -> None:
@@ -54,18 +42,26 @@ def main(out: Path, city_id: str) -> None:
     city = next(c for c in load_cities() if c.id == city_id)
     now = datetime.now(timezone.utc)
     end = now.replace(minute=0, second=0, microsecond=0)
-    stations = openaq.active_stations(get("/locations", {"bbox": openaq.bbox(city), "limit": 1000}), city, now)
-    parts = []
-    for s in stations:
-        for x in s["sensors"]:
-            if x["parameter"]["name"] != "pm25":
-                continue
-            rows = sensor_hours(x["id"], end)
-            df = pd.DataFrame(rows, columns=["time", "pm25", "complete"])
-            parts.append(df.assign(station=s["id"], sensor=x["id"], name=s["name"],
-                                   latitude=s["coordinates"]["latitude"], longitude=s["coordinates"]["longitude"]))
-            print(f"{s['name'][:45]:45} {len(df):6} hours", *(df["time"].iloc[[0, -1]] if len(df) else []), flush=True)
-    air = pd.concat(parts, ignore_index=True)
+    api = openaq._Client()
+    sensors = {x["id"]: s for s in api.stations(city) for x in s["sensors"] if x["parameter"]["name"] == "pm25"}
+    jobs, start = [], START
+    while start < end:
+        stop = min(start + timedelta(days=40), end)
+        jobs += [(k, start, stop) for k in sensors]
+        start = stop
+    print(len(sensors), "sensors,", len(jobs), "requests", flush=True)
+    rows = []
+    with ThreadPoolExecutor(5) as pool:
+        for n, found in enumerate(pool.map(lambda j: sensor_window(api, j), jobs), 1):
+            rows += found
+            if n % 100 == 0:
+                print(n, "done,", len(rows), "hours", flush=True)
+    air = pd.DataFrame(rows, columns=["sensor", "time", "pm25", "complete"]).drop_duplicates(["sensor", "time"])
+    air["station"] = air["sensor"].map(lambda k: sensors[k]["id"])
+    air["name"] = air["sensor"].map(lambda k: sensors[k]["name"])
+    for c in ("latitude", "longitude"):
+        air[c] = air["sensor"].map(lambda k: sensors[k]["coordinates"][c])
+    print(air.groupby("name")["time"].agg(["size", "min", "max"]).to_string())
     air["time"] = pd.to_datetime(air["time"], utc=True)
     air.to_parquet(out / "pm25.parquet", index=False, compression="zstd")
 

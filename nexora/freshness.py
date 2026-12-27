@@ -7,6 +7,7 @@ INTERVAL = {
     "metar": timedelta(minutes=60),
     "open_meteo": timedelta(minutes=60),
     "openaq": timedelta(minutes=60),
+    "openaq_hours": timedelta(minutes=60),
 }
 
 
