@@ -53,6 +53,15 @@ for city in load_cities():
         at.run()
         if at.exception or at.warning:
             problems.append(f"{page} for {city.name}: {[e.value for e in [*at.exception, *at.warning]]}")
+    if city.id == "bengaluru":
+        at = AppTest.from_file(str(ROOT / "views/flood.py"), default_timeout=60)
+        at.run()
+        at.text_input[0].set_value("Bellandur")
+        at.button[0].click().run()
+        print(f"{'':10} flood page: {[m.value for m in at.metric]} "
+              f"{[m.value for m in at.markdown if 'out of 100' in m.value]} {[w.value for w in at.warning]}")
+        if at.exception or at.warning:
+            problems.append(f"flood page: {[e.value for e in [*at.exception, *at.warning]]}")
     at = AppTest.from_file(str(ROOT / "views/air.py"), default_timeout=60)
     at.session_state["city"] = city.name
     at.run()

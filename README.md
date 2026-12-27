@@ -15,8 +15,9 @@ Every value shows its source, its age, and whether it was measured or modelled.
 | 2. Live dashboard | Done and online |
 | 3. First ML model, and search for a place | Done |
 | 4. Air quality: AQI and PM2.5 forecast | Done |
-| 5. Flood susceptibility map | Next |
-| 6 to 9 | Planned |
+| 5. Flood susceptibility map | Done |
+| 6. Scenario Lab | Next |
+| 7 to 9 | Planned |
 
 Every step is in the [build plan](docs/PLAN.md).
 
@@ -26,6 +27,7 @@ Every step is in the [build plan](docs/PLAN.md).
 - **Find a place:** search an area or landmark to see model weather at that spot and the nearest air-quality stations, with their distance
 - **Air quality:** India's AQI from 24-hour averages, PM2.5 hour by hour, a Delhi forecast and unusual readings
 - **Weather:** seven days of measured temperature and up to three days of forecast
+- **Flood map:** Bengaluru areas ranked by how easily water could collect, with reasons and a check against reported points
 - **ML forecast:** the next 24 hours at each airport, corrected by a model, with its live and long-term accuracy
 
 If a source is down, the app says so and shows the last saved values with their real age.
@@ -66,6 +68,26 @@ folder, then `python -m nexora.ml.train_air FOLDER`.
 
 The AQI needs 16 of the last 24 hours. OpenAQ's feed from Indian government stations had large gaps
 from 23 Dec 2026, and the app shows no AQI while that lasts.
+
+## The Bengaluru flood map
+
+It ranks 942 areas of about 0.7 km² using four equally weighted factors: low compared with nearby land,
+little height above a channel, near a mapped drain, and a large area draining through. It is a
+susceptibility estimate, not a flood forecast.
+
+Checked against 191 flood-vulnerable points BBMP listed in 2020:
+
+| Score | Areas | Listed points | Areas with a listed point |
+| --- | --- | --- | --- |
+| 81-100 | 185 | 80 | 31% |
+| 61-80 | 187 | 46 | 20% |
+| 41-60 | 189 | 35 | 15% |
+| 21-40 | 188 | 23 | 10% |
+| 0-20 | 193 | 7 | 4% |
+
+AUC 0.70 (95% range 0.66 to 0.75). The list came from the stormwater drain department, so it may favour
+places near drains; without that factor the AUC is 0.69. To rebuild: run `flood-data` in the Actions tab,
+download the `flood-data` branch into a folder, then `python scripts/build_flood_map.py FOLDER`.
 
 ## Air-quality coverage
 
@@ -156,6 +178,7 @@ To collect on your own computer instead: `python -m nexora.collector --every 60`
 | `nexora/live.py` | Live values for the app, with saved values when a source is down |
 | `nexora/ml/` | Features, training and live predictions |
 | `nexora/aqi.py` | India's AQI rules |
+| `nexora/flood.py`, `maps/` | Flood map data, scoring and reasons |
 | `nexora/places.py` | Place search and the nearest stations |
 | `app.py`, `views/` | The Streamlit app and its pages |
 | `scripts/live_check.py` | Tries every live source and page. Runs from the Actions tab |

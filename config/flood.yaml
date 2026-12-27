@@ -1,0 +1,10 @@
+# Flood susceptibility for Bengaluru. Each factor is ranked 0 to 1 across the city,
+# averaged with these weights, then ranked again to give 0 to 100.
+# Weights are equal on purpose: they were not tuned to match the flood list.
+weights:
+  low: 0.25      # lower than the land around it (1.5 km)
+  above_drain: 0.25   # little height above the nearest natural channel
+  near_drain: 0.25    # close to a mapped drain, stream or river
+  upstream: 0.25      # a large area drains through it
+# Rain in 24 hours (mm) at which the rain score reaches the full terrain score.
+full_rain_mm: 64.5

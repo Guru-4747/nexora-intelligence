@@ -137,3 +137,27 @@ def station_map(df: pd.DataFrame, pm25: pd.DataFrame, city, dark: bool, describe
         map=dict(style="carto-darkmatter" if dark else "carto-positron", zoom=zoom,
                  center=dict(lat=(max(lats) + min(lats)) / 2, lon=(max(lons) + min(lons)) / 2)))
     return fig
+
+
+def flood_map(df: pd.DataFrame, shapes: dict, points, city, dark: bool, flood) -> go.Figure:
+    """Areas coloured by the column shown, with reasons on hover."""
+    ink, text = INK[dark], []
+    for r in df.itertuples():
+        why = "".join(f"<br>• {w}" for w in flood.reasons(r))
+        listed = f"<br>BBMP listed {r.reported} flood point{'s' if r.reported > 1 else ''} here" if r.reported else ""
+        rain = "" if r.shown == r.score else f"<br>With the rain forecast: {r.shown}"
+        text.append(f"<b>Terrain score {r.score}</b> ({flood.band(r.score).lower()}){rain}{why}{listed}")
+    fig = go.Figure(go.Choroplethmap(
+        geojson=shapes, locations=df["cell"], z=df["shown"], zmin=0, zmax=100, text=text,
+        hovertemplate="%{text}<extra></extra>", colorscale=RAMP[::-1] if dark else RAMP,
+        marker=dict(opacity=0.65, line=dict(width=0)), selected=dict(marker=dict(opacity=1)),
+        unselected=dict(marker=dict(opacity=0.5)), colorbar=dict(title="Score", thickness=12, len=0.8)))
+    if points is not None:
+        for size, color in ((10, ink["ring"]), (7, ink["forecast"])):
+            fig.add_scattermap(lat=points["lat"], lon=points["lon"], mode="markers", showlegend=False,
+                               marker=dict(size=size, color=color), hoverinfo="skip",
+                               unselected=dict(marker=dict(opacity=1)))
+    fig.update_layout(height=560, margin=dict(l=0, r=0, t=0, b=0), clickmode="event+select",
+                      map=dict(style="carto-darkmatter" if dark else "carto-positron", zoom=9.7,
+                               center=dict(lat=float(df["lat"].mean()), lon=float(df["lon"].mean()))))
+    return fig

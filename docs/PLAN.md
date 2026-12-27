@@ -98,13 +98,13 @@ The model learns how far the 24-hour forecast misses at each airport, then corre
 
 **Done when:** the pilot city has a scored PM2.5 forecast, and cities without stations say “No station data”.
 
-### Phase 5: Flood susceptibility map
+### Phase 5: Flood susceptibility map (done)
 
-- [ ] Divide the pilot city into H3 cells of about 0.7 km² (resolution 8)
-- [ ] Add elevation, slope and distance to the nearest lake or drain for each cell, once, and save the result
-- [ ] Combine them with rainfall into a 0–100 score, with the weights written in a config file
-- [ ] Colour the map by score and list the top reasons for any cell the user clicks
-- [ ] Compare high-score cells with waterlogging spots reported by the city or in the news, and record hits and misses
+- [x] Divide the pilot city into H3 cells of about 0.7 km² (resolution 8)
+- [x] Add height compared with nearby land and channels, distance to drains and upstream area (slope was tried and did not help) for each cell, once, and save the result
+- [x] Combine them with rainfall into a 0–100 score, with the weights written in a config file
+- [x] Colour the map by score and list the top reasons for any cell the user clicks
+- [x] Compare high-score cells with waterlogging spots reported by the city or in the news, and record hits and misses
 
 Rainfall comes from a coarse model, so it is nearly uniform across a city. Differences between cells come from terrain, not rain. Say this on the page.
 
