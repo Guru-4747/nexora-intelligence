@@ -4,8 +4,8 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import plotly.graph_objects as go
 
-INK = {False: {"measured": "#257de0", "forecast": "#f47230", "muted": "#666666", "ring": "#191919"},
-       True: {"measured": "#338ced", "forecast": "#e76624", "muted": "#9c9c9c", "ring": "#efefef"}}
+INK = {False: {"measured": "#257de0", "forecast": "#f47230", "model": "#00b894", "muted": "#666666", "ring": "#191919"},
+       True: {"measured": "#338ced", "forecast": "#e76624", "model": "#00a888", "muted": "#9c9c9c", "ring": "#efefef"}}
 RAMP = ["#b6d5f8", "#84b9f3", "#519ced", "#2370cd", "#1757ac", "#0e3d7e"]
 
 
@@ -17,7 +17,7 @@ def _layout(fig, unit: str, height: int) -> go.Figure:
     fig.update_layout(height=height, margin=dict(l=0, r=0, t=36, b=0), hovermode="x unified",
                       legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0))
     fig.update_yaxes(title=unit, zeroline=False)
-    fig.update_xaxes(showgrid=False, tickformat="%d %b")
+    fig.update_xaxes(showgrid=False, tickformat="%d %b", dtick=86_400_000)
     return fig
 
 
@@ -39,12 +39,40 @@ def temperature(week: pd.DataFrame, fc: pd.DataFrame, city, dark: bool) -> go.Fi
                         name="Forecast for the city centre",
                         line=dict(color=ink["forecast"], width=2, dash="dash"),
                         hovertemplate="%{y:.1f} °C")
+    _mark_now(fig, city, ink)
+    return _layout(fig, "°C", 380)
+
+
+def _mark_now(fig: go.Figure, city, ink: dict) -> None:
     now = pd.Timestamp.now(ZoneInfo(city.timezone)).tz_localize(None)
     fig.add_shape(type="line", x0=now, x1=now, y0=0, y1=1, yref="paper",
                   line=dict(color=ink["muted"], width=1, dash="dot"))
     fig.add_annotation(x=now, y=1, yref="paper", text="Now", showarrow=False, xanchor="right",
                        xshift=-4, font=dict(color=ink["muted"]))
+
+
+def model_forecast(result, city, dark: bool) -> go.Figure:
+    """Three days back and 24 hours ahead."""
+    ink, fig = INK[dark], go.Figure()
+    d = result.hours[(result.hours.index > result.now - pd.Timedelta(days=3))
+                     & (result.hours.index <= result.now + pd.Timedelta(hours=24))]
+    x = _local(d.index.to_series(), city.timezone)
+    for column, name, color, dash in (("temp", "Measured", "measured", "solid"),
+                                      ("fc_temp", "Raw forecast", "forecast", "dot"),
+                                      ("best", "Model", "model", "dash")):
+        fig.add_scatter(x=x, y=d[column], mode="lines", name=name, connectgaps=False,
+                        line=dict(color=ink[color], width=2, dash=dash), hovertemplate="%{y:.1f} °C")
+    _mark_now(fig, city, ink)
     return _layout(fig, "°C", 380)
+
+
+def rain_chance(ahead: pd.DataFrame, city, dark: bool) -> go.Figure:
+    fig = go.Figure(go.Bar(x=_local(ahead.index.to_series(), city.timezone), y=ahead["rain_p"],
+                           marker_color=INK[dark]["model"], hovertemplate="%{y:.0%}<extra></extra>"))
+    _layout(fig, "", 240)
+    fig.update_yaxes(range=[0, max(0.5, min(1, ahead["rain_p"].max() * 1.1))], tickformat=".0%")
+    fig.update_xaxes(tickformat="%H:%M\n%d %b", dtick=3 * 3_600_000)
+    return fig
 
 
 def rain(fc: pd.DataFrame, city, dark: bool) -> go.Figure:
@@ -54,7 +82,7 @@ def rain(fc: pd.DataFrame, city, dark: bool) -> go.Figure:
     return _layout(fig, "mm in the hour", 260)
 
 
-def station_map(df: pd.DataFrame, pm25: pd.DataFrame, city, dark: bool, describe) -> go.Figure:
+def station_map(df: pd.DataFrame, pm25: pd.DataFrame, city, dark: bool, describe, place=None) -> go.Figure:
     ink, fig = INK[dark], go.Figure()
     if len(pm25):
         fig.add_scattermap(lat=pm25["latitude"], lon=pm25["longitude"], mode="markers",
@@ -74,11 +102,19 @@ def station_map(df: pd.DataFrame, pm25: pd.DataFrame, city, dark: bool, describe
             lat=[a["latitude"]], lon=[a["longitude"]], mode="markers", name="Airport weather station",
             marker=dict(size=15, color=ink["forecast"]),
             text=[describe(a)], hovertemplate="%{text}<extra></extra>", showlegend=False)
-    points = pd.concat([pm25, airport])
-    lats = [*points["latitude"], city.latitude]
-    lons = [*points["longitude"], city.longitude]
+    if place is not None:
+        for size, color in ((25, ink["ring"]), (19, ink["model"])):
+            fig.add_scattermap(lat=[place.latitude], lon=[place.longitude], mode="markers",
+                               marker=dict(size=size, color=color), text=[f"<b>{place.name}</b>"],
+                               hovertemplate="%{text}<extra></extra>", showlegend=False)
+        centre, points = place, pm25
+    else:
+        centre, points = city, pd.concat([pm25, airport])
+    lats = [*points["latitude"], centre.latitude]
+    lons = [*points["longitude"], centre.longitude]
     span = max(max(lats) - min(lats), max(lons) - min(lons), 0.08)
-    zoom = 9.6 if span < 0.3 else 9.0 if span < 0.45 else 8.6
+    zoom = (12 if place is not None and span <= 0.08 else 10.8 if place is not None and span < 0.15
+            else 9.6 if span < 0.3 else 9.0 if span < 0.45 else 8.6)
     fig.update_layout(
         height=460, margin=dict(l=0, r=0, t=0, b=0),
         map=dict(style="carto-darkmatter" if dark else "carto-positron", zoom=zoom,

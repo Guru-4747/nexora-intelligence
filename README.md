@@ -13,17 +13,38 @@ Every value shows its source, its age, and whether it was measured or modelled.
 | 0. Set up | Done |
 | 1. Live data pipeline | Built and collecting. 48-hour check in progress |
 | 2. Live dashboard | Done and online |
-| 3. First ML model, and search for a place | In progress |
-| 4 to 9 | Planned |
+| 3. First ML model, and search for a place | Done |
+| 4. Air-quality model | Next |
+| 5 to 9 | Planned |
 
 Every step is in the [build plan](docs/PLAN.md).
 
 ## What the app shows
 
 - **City Overview:** weather and air-quality cards that refresh every minute, a station map and all six cities side by side
+- **Find a place:** search an area or landmark to see model weather at that spot and the nearest air-quality stations, with their distance
 - **Weather:** seven days of measured temperature and up to three days of forecast
+- **ML forecast:** the next 24 hours at each airport, corrected by a model, with its live and long-term accuracy
 
 If a source is down, the app says so and shows the last saved values with their real age.
+
+## The ML model
+
+Average miss of the 24-hour temperature forecast on 20,812 hours (19 Jul to 26 Dec 2026)
+that the model never saw:
+
+| Method | Average miss |
+| --- | --- |
+| Raw forecast | 1.31 °C |
+| Same hour yesterday | 1.08 °C |
+| Simple bias fix | 0.99 °C |
+| **Model** | **0.87 °C** |
+
+It was the best method in all six cities. A second model gives the chance of rain. Data, method,
+rain scores and limits are in the [model card](models/MODEL_CARD.md).
+
+To train again: run `training-data` in the Actions tab, download the `training-data` branch
+into a folder, then `python -m nexora.ml.train FOLDER`.
 
 ## Air-quality coverage
 
@@ -112,6 +133,8 @@ To collect on your own computer instead: `python -m nexora.collector --every 60`
 | `nexora/store.py` | One Parquet file per day. `python -m nexora.store export-sqlite` makes a SQLite copy |
 | `nexora/freshness.py` | Live, Delayed and Stale rules |
 | `nexora/live.py` | Live values for the app, with saved values when a source is down |
+| `nexora/ml/` | Features, training and live predictions |
+| `nexora/places.py` | Place search and the nearest stations |
 | `app.py`, `views/` | The Streamlit app and its pages |
 | `scripts/live_check.py` | Tries every live source and page. Runs from the Actions tab |
 

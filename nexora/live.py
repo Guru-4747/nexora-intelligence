@@ -42,6 +42,9 @@ def reset() -> None:
 def cached(key: str, keep: timedelta, fetch) -> tuple[object, bool]:
     """(last good answer or None, whether the latest attempt failed)"""
     with _slots_lock:
+        if len(_slots) > 500:  # place searches add up; forget the oldest
+            for old in list(_slots)[:250]:
+                del _slots[old]
         slot = _slots.setdefault(key, Slot())
     with slot.lock:
         now = datetime.now(timezone.utc)

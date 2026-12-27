@@ -7,7 +7,9 @@ st.set_page_config(page_title="NEXORA INTELLIGENCE", layout="wide")
 
 page = st.navigation([
     st.Page("views/overview.py", title="City Overview", icon=":material/location_city:", default=True),
+    st.Page("views/place.py", title="Find a place", icon=":material/location_searching:"),
     st.Page("views/weather.py", title="Weather", icon=":material/partly_cloudy_day:"),
+    st.Page("views/model.py", title="ML forecast", icon=":material/model_training:"),
 ])
 st.sidebar.selectbox("City", [c.name for c in load_cities()], key="city")
 st.sidebar.caption(
@@ -25,4 +27,4 @@ st.caption(
     "NEXORA INTELLIGENCE is an educational prototype. Values are not official warnings or emergency "
     "instructions. Sources: Aviation Weather Center (NOAA), [Open-Meteo.com](https://open-meteo.com/) "
     "(CC BY 4.0), [OpenAQ](https://openaq.org/) and its data providers. Map: CARTO, "
-    "© OpenStreetMap contributors.")
+    "© OpenStreetMap contributors. Past airport reports: Iowa State University.")

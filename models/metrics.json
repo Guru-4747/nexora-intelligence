@@ -1,0 +1,268 @@
+{
+  "version": "v1",
+  "trained_at": "2026-12-27T10:31:27+00:00",
+  "scikit_learn": "1.10.0",
+  "features": [
+    "fc_temp",
+    "fc_humidity",
+    "fc_wind",
+    "fc_cloud",
+    "fc_pressure",
+    "fc_rain",
+    "fc_rain_3h",
+    "fc_temp_change_3h",
+    "err_latest",
+    "err_day",
+    "err_same_hour",
+    "err_week",
+    "rain_latest",
+    "rain_day",
+    "hour_sin",
+    "hour_cos",
+    "year_sin",
+    "year_cos",
+    "city"
+  ],
+  "train_until": "2026-02-08",
+  "choose_until": "2026-07-19",
+  "test_until": "2026-12-26",
+  "start": "2024-01-20",
+  "temperature": {
+    "all": {
+      "hours": 20812,
+      "raw": {
+        "mae": 1.313,
+        "rmse": 1.667
+      },
+      "yesterday": {
+        "mae": 1.082,
+        "rmse": 1.6
+      },
+      "recent_bias": {
+        "mae": 0.988,
+        "rmse": 1.346
+      },
+      "model": {
+        "mae": 0.866,
+        "rmse": 1.177
+      }
+    },
+    "use": {
+      "bengaluru": "model",
+      "chennai": "model",
+      "salem": "model",
+      "mumbai": "model",
+      "delhi": "model",
+      "hyderabad": "model"
+    },
+    "gain_vs_raw_95": [
+      0.402,
+      0.493
+    ],
+    "gain_vs_recent_bias_95": [
+      0.097,
+      0.148
+    ],
+    "cities": {
+      "bengaluru": {
+        "hours": 3800,
+        "raw": {
+          "mae": 1.19,
+          "rmse": 1.554
+        },
+        "yesterday": {
+          "mae": 1.024,
+          "rmse": 1.472
+        },
+        "recent_bias": {
+          "mae": 0.989,
+          "rmse": 1.346
+        },
+        "model": {
+          "mae": 0.839,
+          "rmse": 1.124
+        }
+      },
+      "chennai": {
+        "hours": 3864,
+        "raw": {
+          "mae": 1.516,
+          "rmse": 1.867
+        },
+        "yesterday": {
+          "mae": 0.982,
+          "rmse": 1.47
+        },
+        "recent_bias": {
+          "mae": 0.969,
+          "rmse": 1.313
+        },
+        "model": {
+          "mae": 0.82,
+          "rmse": 1.115
+        }
+      },
+      "salem": {
+        "hours": 1602,
+        "raw": {
+          "mae": 1.428,
+          "rmse": 1.999
+        },
+        "yesterday": {
+          "mae": 1.283,
+          "rmse": 1.862
+        },
+        "recent_bias": {
+          "mae": 1.351,
+          "rmse": 1.815
+        },
+        "model": {
+          "mae": 1.172,
+          "rmse": 1.557
+        }
+      },
+      "mumbai": {
+        "hours": 3862,
+        "raw": {
+          "mae": 1.587,
+          "rmse": 1.818
+        },
+        "yesterday": {
+          "mae": 0.892,
+          "rmse": 1.3
+        },
+        "recent_bias": {
+          "mae": 0.781,
+          "rmse": 1.027
+        },
+        "model": {
+          "mae": 0.741,
+          "rmse": 0.964
+        }
+      },
+      "delhi": {
+        "hours": 3852,
+        "raw": {
+          "mae": 1.306,
+          "rmse": 1.641
+        },
+        "yesterday": {
+          "mae": 1.359,
+          "rmse": 2.046
+        },
+        "recent_bias": {
+          "mae": 1.112,
+          "rmse": 1.526
+        },
+        "model": {
+          "mae": 0.99,
+          "rmse": 1.379
+        }
+      },
+      "hyderabad": {
+        "hours": 3832,
+        "raw": {
+          "mae": 0.914,
+          "rmse": 1.211
+        },
+        "yesterday": {
+          "mae": 1.07,
+          "rmse": 1.49
+        },
+        "recent_bias": {
+          "mae": 0.941,
+          "rmse": 1.237
+        },
+        "model": {
+          "mae": 0.813,
+          "rmse": 1.077
+        }
+      }
+    }
+  },
+  "rain": {
+    "all": {
+      "hours": 20941,
+      "rain_share": 0.0681,
+      "climatology": 0.05959,
+      "forecast": 0.05739,
+      "model": 0.05082
+    },
+    "reliability": [
+      {
+        "said": 0.013,
+        "happened": 0.01,
+        "hours": 13352
+      },
+      {
+        "said": 0.072,
+        "happened": 0.064,
+        "hours": 2955
+      },
+      {
+        "said": 0.143,
+        "happened": 0.151,
+        "hours": 2404
+      },
+      {
+        "said": 0.279,
+        "happened": 0.27,
+        "hours": 1727
+      },
+      {
+        "said": 0.479,
+        "happened": 0.494,
+        "hours": 389
+      },
+      {
+        "said": 0.669,
+        "happened": 0.763,
+        "hours": 114
+      }
+    ],
+    "cities": {
+      "bengaluru": {
+        "hours": 3860,
+        "rain_share": 0.044,
+        "climatology": 0.04238,
+        "forecast": 0.04203,
+        "model": 0.03728
+      },
+      "chennai": {
+        "hours": 3864,
+        "rain_share": 0.0771,
+        "climatology": 0.07256,
+        "forecast": 0.06696,
+        "model": 0.05986
+      },
+      "salem": {
+        "hours": 1626,
+        "rain_share": 0.0123,
+        "climatology": 0.01288,
+        "forecast": 0.02298,
+        "model": 0.01281
+      },
+      "mumbai": {
+        "hours": 3863,
+        "rain_share": 0.0966,
+        "climatology": 0.07651,
+        "forecast": 0.06772,
+        "model": 0.0665
+      },
+      "delhi": {
+        "hours": 3864,
+        "rain_share": 0.0562,
+        "climatology": 0.05091,
+        "forecast": 0.04593,
+        "model": 0.04506
+      },
+      "hyderabad": {
+        "hours": 3864,
+        "rain_share": 0.0903,
+        "climatology": 0.07526,
+        "forecast": 0.0788,
+        "model": 0.06139
+      }
+    }
+  }
+}

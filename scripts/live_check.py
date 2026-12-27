@@ -7,8 +7,12 @@ sys.path.insert(0, str(ROOT))
 
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
-from nexora import http, live  # noqa: E402
+from nexora import http, live, places  # noqa: E402
 from nexora.config import load_cities  # noqa: E402
+from nexora.ml import predict  # noqa: E402
+
+PLACES = {"Bengaluru": "Koramangala", "Chennai": "T Nagar", "Salem": "Fairlands",
+          "Mumbai": "Bandra", "Delhi": "Connaught Place", "Hyderabad": "Hitec City"}
 
 problems = []
 now, down = live.snapshot()
@@ -24,7 +28,26 @@ for city in load_cities():
     print(f"{city.name:10} {len(temps):4} readings over {days} days, {hours} forecast hours, {stations} air stations")
     if week_down or fc_down or days < 6 or hours < 70:
         problems.append(f"{city.name} is incomplete")
-    for page in ("app.py", "views/weather.py"):
+    result, bad = predict.outlook(city)
+    if bad or result is None or len(result.ahead) < 23:
+        problems.append(f"{city.name}: model has {0 if result is None else len(result.ahead)} hours ahead")
+    else:
+        s = result.scored
+        print(f"{'':10} model next 24 h {result.ahead['best'].min():.0f} to {result.ahead['best'].max():.0f} °C; "
+              f"last 7 days ({len(s)} h) model {(s['model'] - s['temp']).abs().mean():.2f}, "
+              f"raw {(s['fc_temp'] - s['temp']).abs().mean():.2f}")
+    found, bad = places.search(PLACES[city.name], city)
+    if not found:
+        problems.append(f"{city.name}: place search found nothing (failed: {bad})")
+    else:
+        w, bad = places.weather_at(found[0], city)
+        near = places.nearest(now[(now["city_id"] == city.id) & (now["metric"] == "pm25")], found[0])
+        t = w[(w["metric"] == "temperature") & (w["data_type"] == "model_estimate")]["value"]
+        print(f"{'':10} {found[0].name}: {t.iloc[0] if len(t) else 'no'} °C, nearest PM2.5 "
+              + (f"{near['km'].iloc[0]:.1f} km" if len(near) else "none"))
+        if t.empty:
+            problems.append(f"{city.name}: no weather at the place")
+    for page in ("app.py", "views/weather.py", "views/model.py"):
         at = AppTest.from_file(str(ROOT / page), default_timeout=60)
         at.session_state["city"] = city.name
         at.run()

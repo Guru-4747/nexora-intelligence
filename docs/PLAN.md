@@ -70,20 +70,20 @@ GitHub can start scheduled jobs late, sometimes by an hour or more, and stops th
 
 **Done when:** a friend opens the public link and can tell what is measured, what is modelled and how old each value is.
 
-### Phase 3: First ML model, temperature correction
+### Phase 3: First ML model, temperature correction (done)
 
 The model learns how far the 24-hour forecast misses at each airport, then corrects it.
 
-- [ ] Search for a place inside a city: model weather at that point, and the nearest air-quality stations with their distance
-- [ ] Download past forecasts from Open-Meteo’s Previous Runs API, using the 1-day-ahead values (available from January 2024)
-- [ ] Download matching past METAR readings from the Iowa State archive, at no more than one request per second
-- [ ] Build features known at prediction time only: the forecast, hour, month, humidity, wind, cloud, and errors already known when the forecast was issued
-- [ ] Split by time: oldest 70% train, next 15% validation, newest 15% test
-- [ ] Score two baselines first: the raw forecast, and “same as this hour yesterday”
-- [ ] Train scikit-learn’s `HistGradientBoostingRegressor`. Try XGBoost only if this works
-- [ ] Report MAE and RMSE per city on the test period, and write a model card
-- [ ] Log every live prediction, then score it when the real reading arrives 24 hours later
-- [ ] Repeat the setup for rain yes/no at the airport, scored with the Brier score
+- [x] Search for a place inside a city: model weather at that point, and the nearest air-quality stations with their distance
+- [x] Download past forecasts from Open-Meteo’s Previous Runs API, using the 1-day-ahead values (available from January 2024)
+- [x] Download matching past METAR readings from the Iowa State archive, at no more than one request per second
+- [x] Build features known at prediction time only: the forecast, hour, month, humidity, wind, cloud, and errors already known when the forecast was issued
+- [x] Split by time: oldest 70% train, next 15% validation, newest 15% test
+- [x] Score two baselines first: the raw forecast, and “same as this hour yesterday”
+- [x] Train scikit-learn’s `HistGradientBoostingRegressor`. Try XGBoost only if this works
+- [x] Report MAE and RMSE per city on the test period, and write a model card
+- [x] Score the last 7 days live, using the forecasts archived 24 hours before each hour. The model is frozen, so these hours are new to it
+- [x] Repeat the setup for rain yes/no at the airport, scored with the Brier score
 
 **Done when:** the app shows the model, both baselines and a live accuracy figure. If the model loses to the raw forecast in a city, say so and show the raw forecast there.
 

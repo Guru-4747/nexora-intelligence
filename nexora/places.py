@@ -1,0 +1,113 @@
+"""Find a place inside a city, and what is known about conditions there.
+
+Two kinds of answer, never mixed: a weather model's value at the point, and
+measurements at the nearest air-quality stations with how far away they are.
+"""
+import re
+import threading
+import time
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+
+import pandas as pd
+
+from nexora import http, live, store
+from nexora.sources import open_meteo
+from nexora.sources.openaq import distance_km
+
+NOMINATIM = "https://nominatim.openstreetmap.org/search"
+PHOTON = "https://photon.komoot.io/api/"
+MARGIN_KM = 40  # how far from the city centre a place may be
+_turn = threading.Lock()
+
+
+@dataclass(frozen=True)
+class Place:
+    name: str
+    detail: str
+    latitude: float
+    longitude: float
+
+
+def _box(city) -> tuple[float, float, float, float]:
+    d = MARGIN_KM / 111
+    return city.longitude - d, city.latitude - d, city.longitude + d, city.latitude + d
+
+
+def _nominatim(text: str, city) -> list[Place]:
+    with _turn:  # their rule: at most one request a second
+        time.sleep(1.1)
+        rows = http.get_json(NOMINATIM, {"q": text, "format": "jsonv2", "limit": 8, "countrycodes": "in",
+                                         "viewbox": ",".join(f"{v:.4f}" for v in _box(city)), "bounded": 1,
+                                         "accept-language": "en"})
+    return [Place(r.get("name") or r["display_name"].split(",")[0], r["display_name"],
+                  float(r["lat"]), float(r["lon"])) for r in rows]
+
+
+def _photon(text: str, city) -> list[Place]:
+    rows = http.get_json(PHOTON, {"q": text, "limit": 8, "lat": city.latitude, "lon": city.longitude,
+                                  "bbox": ",".join(f"{v:.4f}" for v in _box(city)), "lang": "en"})["features"]
+    out = []
+    for r in rows:
+        p, (lon, lat) = r["properties"], r["geometry"]["coordinates"]
+        parts = [p.get(k) for k in ("name", "street", "district", "city", "state", "postcode")]
+        out.append(Place(p.get("name") or p.get("street") or text,
+                         ", ".join(dict.fromkeys(x for x in parts if x)), lat, lon))
+    return out
+
+
+def from_coordinates(text: str) -> Place | None:
+    m = re.fullmatch(r"\s*(-?\d{1,2}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)\s*", text)
+    if not m:
+        return None
+    lat, lon = float(m[1]), float(m[2])
+    return Place(f"{lat:.4f}, {lon:.4f}", "Coordinates you entered", lat, lon)
+
+
+def _near(places: list[Place], city) -> list[Place]:
+    """Inside the margin, without repeats of the same name in the same spot."""
+    kept = []
+    for p in places:
+        if distance_km(city.latitude, city.longitude, p.latitude, p.longitude) > MARGIN_KM:
+            continue
+        if any(k.name == p.name and distance_km(k.latitude, k.longitude, p.latitude, p.longitude) < 1
+               for k in kept):
+            continue
+        kept.append(p)
+    return kept[:5]
+
+
+def search(text: str, city) -> tuple[list[Place], bool]:
+    """(places inside this city's area, whether the search service failed)"""
+    text = " ".join(text.split())[:100]
+    point = from_coordinates(text)
+    if point:
+        return _near([point], city), False
+
+    def ask():
+        try:
+            found = _nominatim(text, city)
+        except Exception:
+            found = []
+        return _near(found, city) or _near(_photon(text, city), city)
+    found, failed = live.cached(f"place:{city.id}:{text.lower()}", timedelta(days=1), ask)
+    return found or [], failed
+
+
+def weather_at(place: Place, city) -> tuple[pd.DataFrame, bool]:
+    """Model values at the point. Not saved: the history holds fixed places only."""
+    lat, lon = round(place.latitude, 3), round(place.longitude, 3)
+    spot = city.model_copy(update={"id": f"{city.id}-place", "latitude": lat, "longitude": lon})
+    df, failed = live.cached(f"point:{lat}:{lon}", timedelta(minutes=15),
+                             lambda: store.to_frame(open_meteo.fetch([spot])))
+    if df is None:
+        return pd.DataFrame(columns=store.COLUMNS), failed
+    return df[(df["data_type"] == "model_estimate")
+              | (df["observed_at"] > pd.Timestamp(datetime.now(timezone.utc)))], failed
+
+
+def nearest(stations: pd.DataFrame, place: Place) -> pd.DataFrame:
+    """Station rows with a km column, nearest first."""
+    km = [distance_km(place.latitude, place.longitude, a, b)
+          for a, b in zip(stations["latitude"], stations["longitude"])]
+    return stations.assign(km=km).sort_values("km")

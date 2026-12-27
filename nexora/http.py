@@ -7,7 +7,7 @@ from tenacity import (before_sleep_log, retry, retry_if_exception_type,
 
 log = logging.getLogger("nexora")
 session = requests.Session()
-session.headers["User-Agent"] = "nexora-intelligence/0.1 (student project)"
+session.headers["User-Agent"] = "nexora-intelligence/0.1 (+https://github.com/Guru-4747/nexora-intelligence)"
 
 
 class Temporary(Exception):
