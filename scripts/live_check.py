@@ -53,6 +53,13 @@ for city in load_cities():
         at.run()
         if at.exception or at.warning:
             problems.append(f"{page} for {city.name}: {[e.value for e in [*at.exception, *at.warning]]}")
+    at = AppTest.from_file(str(ROOT / "views/air.py"), default_timeout=60)
+    at.session_state["city"] = city.name
+    at.run()
+    print(f"{'':10} air page: {[m.value for m in at.metric] or [i.value[:120] for i in at.info]} "
+          f"{[w.value[:90] for w in at.warning]}")
+    if at.exception:
+        problems.append(f"air page for {city.name}: {[e.value for e in at.exception]}")
 for style in ("positron", "dark-matter"):
     r = http.session.get(f"https://basemaps.cartocdn.com/gl/{style}-gl-style/style.json", timeout=10)
     if not r.ok:

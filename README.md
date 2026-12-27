@@ -14,8 +14,9 @@ Every value shows its source, its age, and whether it was measured or modelled.
 | 1. Live data pipeline | Built and collecting. 48-hour check in progress |
 | 2. Live dashboard | Done and online |
 | 3. First ML model, and search for a place | Done |
-| 4. Air-quality model | Next |
-| 5 to 9 | Planned |
+| 4. Air quality: AQI and PM2.5 forecast | Done |
+| 5. Flood susceptibility map | Next |
+| 6 to 9 | Planned |
 
 Every step is in the [build plan](docs/PLAN.md).
 
@@ -23,6 +24,7 @@ Every step is in the [build plan](docs/PLAN.md).
 
 - **City Overview:** weather and air-quality cards that refresh every minute, a station map and all six cities side by side
 - **Find a place:** search an area or landmark to see model weather at that spot and the nearest air-quality stations, with their distance
+- **Air quality:** India's AQI from 24-hour averages, PM2.5 hour by hour, a Delhi forecast and unusual readings
 - **Weather:** seven days of measured temperature and up to three days of forecast
 - **ML forecast:** the next 24 hours at each airport, corrected by a model, with its live and long-term accuracy
 
@@ -45,6 +47,25 @@ rain scores and limits are in the [model card](models/MODEL_CARD.md).
 
 To train again: run `training-data` in the Actions tab, download the `training-data` branch
 into a folder, then `python -m nexora.ml.train FOLDER`.
+
+## The Delhi PM2.5 model
+
+Average miss at one station from 17 Sep to 27 Dec 2026, which the model never saw. The typical
+reading was 98 µg/m³:
+
+| Method | About 6 hours ahead | About 24 hours ahead |
+| --- | --- | --- |
+| Newest reading stays the same | 55 | 49 |
+| Same hour, a day earlier | 42 | 51 |
+| Average of the last 24 hours | 43 | 49 |
+| **Model** | **36** | **40** |
+
+It underestimates the worst hours. See the [model card](models/PM25_MODEL_CARD.md).
+To train again: run `air-history` in the Actions tab, download the `air-history` branch into a
+folder, then `python -m nexora.ml.train_air FOLDER`.
+
+The AQI needs 16 of the last 24 hours. OpenAQ's feed from Indian government stations had large gaps
+from 23 Dec 2026, and the app shows no AQI while that lasts.
 
 ## Air-quality coverage
 
@@ -134,6 +155,7 @@ To collect on your own computer instead: `python -m nexora.collector --every 60`
 | `nexora/freshness.py` | Live, Delayed and Stale rules |
 | `nexora/live.py` | Live values for the app, with saved values when a source is down |
 | `nexora/ml/` | Features, training and live predictions |
+| `nexora/aqi.py` | India's AQI rules |
 | `nexora/places.py` | Place search and the nearest stations |
 | `app.py`, `views/` | The Streamlit app and its pages |
 | `scripts/live_check.py` | Tries every live source and page. Runs from the Actions tab |

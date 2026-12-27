@@ -8,6 +8,7 @@ st.set_page_config(page_title="NEXORA INTELLIGENCE", layout="wide")
 page = st.navigation([
     st.Page("views/overview.py", title="City Overview", icon=":material/location_city:", default=True),
     st.Page("views/place.py", title="Find a place", icon=":material/location_searching:"),
+    st.Page("views/air.py", title="Air quality", icon=":material/air:"),
     st.Page("views/weather.py", title="Weather", icon=":material/partly_cloudy_day:"),
     st.Page("views/model.py", title="ML forecast", icon=":material/model_training:"),
 ])

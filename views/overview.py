@@ -26,7 +26,8 @@ def now_cards() -> None:
     st.subheader("Air quality")
     for column, metric in zip(st.columns(3), ["pm25", "pm10", "no2"]):
         ui.station_card(column, df, metric, city)
-    st.caption("Single station readings, not an official AQI. India's AQI uses 24-hour averages.")
+    st.caption("Single station readings, not an official AQI. India's AQI uses 24-hour averages; "
+               "see the Air quality page.")
 
     checked = ui.clock(pd.Timestamp.now("UTC"), city)
     st.caption(f"Page checked at {checked}. It checks again every minute.")

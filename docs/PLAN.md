@@ -87,14 +87,14 @@ The model learns how far the 24-hour forecast misses at each airport, then corre
 
 **Done when:** the app shows the model, both baselines and a live accuracy figure. If the model loses to the raw forecast in a city, say so and show the raw forecast there.
 
-### Phase 4: Air quality
+### Phase 4: Air quality (done)
 
-- [ ] Build the station map with PM2.5, PM10 and NO2, station names and reading times
-- [ ] Calculate India’s AQI from 24-hour average concentrations. Never turn a single hourly reading into an “AQI”
-- [ ] Pick the pilot city with the best station coverage in your Phase 1 table
-- [ ] Train a PM2.5 model for 6 and 24 hours ahead, using station history plus forecast weather. OpenCity has hourly Bengaluru and Delhi files for 2017–2023
-- [ ] Compare with a persistence baseline, station by station
-- [ ] Add anomaly flags with a rolling z-score, shown as “unusual reading”, not “pollution event”
+- [x] Build the station map with PM2.5, PM10 and NO2, station names and reading times
+- [x] Calculate India’s AQI from 24-hour average concentrations. Never turn a single hourly reading into an “AQI”
+- [x] Pick the pilot city with the best station coverage in your Phase 1 table
+- [x] Train a PM2.5 model for 6 and 24 hours ahead, using station history plus forecast weather. Trained on 22 months from 40 OpenAQ stations, so the OpenCity files were not needed
+- [x] Compare with a persistence baseline, station by station
+- [x] Add anomaly flags with a rolling z-score, shown as “unusual reading”, not “pollution event”
 
 **Done when:** the pilot city has a scored PM2.5 forecast, and cities without stations say “No station data”.
 
