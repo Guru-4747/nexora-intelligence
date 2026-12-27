@@ -1,0 +1,23 @@
+name: air-history
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - run: python scripts/download_air_history.py "$RUNNER_TEMP/air" delhi
+        env:
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+      - name: Publish as the air-history branch (one commit, replaced each time)
+        run: |
+          cd "$RUNNER_TEMP/air"
+          git init -q -b air-history && git add -A
+          git -c user.name="nexora-training" -c user.email="nexora-training@users.noreply.github.com" commit -qm "Air history $(date -u +%F)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" air-history
