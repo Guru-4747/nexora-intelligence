@@ -1,0 +1,20 @@
+{
+  "metar": {
+    "last_run": "2026-12-27T09:32:14+00:00",
+    "last_success": "2026-12-27T09:32:14+00:00",
+    "state": "ok",
+    "detail": "186 values fetched, 186 new"
+  },
+  "open_meteo": {
+    "last_run": "2026-12-27T09:32:14+00:00",
+    "last_success": "2026-12-27T09:32:14+00:00",
+    "state": "ok",
+    "detail": "1182 values fetched, 1182 new"
+  },
+  "openaq": {
+    "last_run": "2026-12-27T09:32:14+00:00",
+    "last_success": null,
+    "state": "skipped",
+    "detail": "OPENAQ_API_KEY is not set"
+  }
+}
