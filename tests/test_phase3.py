@@ -143,6 +143,21 @@ def test_place_page_offline_in_every_city(monkeypatch, city):
     assert any("out of 100" in m.value for m in at.markdown)
 
 
+def test_place_weather_falls_back_to_the_city_centre_and_says_so(monkeypatch):
+    monkeypatch.setattr(places, "_nominatim", lambda t, c: [places.Place("Here", "Here", 12.935, 77.624)])
+    saved = [rec(source="open_meteo", data_type="forecast", location_id="c", metric=m, unit=u, value=v,
+                 observed_at=ago(hours=-h), retrieved_at=ago(hours=1)) for h in range(1, 40)
+             for m, u, v in (("temperature", "°C", 23), ("wind_speed", "km/h", 9), ("precipitation_1h", "mm", 0))]
+    store.save([*saved, rec(source="open_meteo", data_type="model_estimate", location_id="c", metric="temperature",
+                            value=21.5, observed_at=ago(hours=1), retrieved_at=ago(hours=1))])
+    at = show("views/place.py")
+    at.text_input[0].set_value("here")
+    at.button[0].click().run()
+    assert not at.exception and "Bengaluru centre" in at.warning[0].value
+    assert cards(at)["Temperature"] == "21.5 °C" and cards(at)["Warmest"] == "23 °C"
+    assert "Weather at Bengaluru centre" in [s.value for s in at.subheader]
+
+
 def test_place_not_found(monkeypatch):
     monkeypatch.setattr(places, "_nominatim", lambda t, c: [])
     monkeypatch.setattr(places, "_photon", lambda t, c: [])

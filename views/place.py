@@ -43,9 +43,22 @@ st.caption(place.detail)
 @st.fragment(run_every="60s")
 def conditions() -> None:
     weather, down = places.weather_at(place, city)
-    if down:
+    where = "this spot"
+    if weather.empty:
+        # Nothing for this point, so use the city centre's newest saved values, clearly labelled.
+        everything, _ = live.snapshot()
+        centre = everything[(everything["city_id"] == city.id) & (everything["data_type"] == "model_estimate")
+                            & (everything["observed_at"] > pd.Timestamp.now("UTC") - pd.Timedelta(hours=6))]
+        ahead, _ = live.forecast(city)
+        parts = [d for d in (centre, ahead) if len(d)]
+        if parts:
+            weather, where = pd.concat(parts), f"{city.name} centre"
+            st.warning(f"Open-Meteo did not answer for this spot. The weather below is for **{city.name} centre** instead.")
+        else:
+            st.warning("Open-Meteo did not answer, so there is no weather for this spot right now.")
+    elif down:
         ui.warn_if_down(["open_meteo"])
-    st.subheader("Weather at this spot")
+    st.subheader(f"Weather at {where}")
     for column, metric in zip(st.columns(4), ["temperature", "humidity", "wind_speed", "precipitation_15min"]):
         rows = weather[(weather["metric"] == metric) & (weather["data_type"] == "model_estimate")]
         if rows.empty:
@@ -58,7 +71,7 @@ def conditions() -> None:
     st.caption("Calculated by a weather model with cells several kilometres wide, so nearby "
                "neighbourhoods can show the same value. There is no weather instrument at this spot.")
 
-    st.subheader("Next 24 hours at this spot")
+    st.subheader(f"Next 24 hours at {where}")
     now = pd.Timestamp.now("UTC")
     ahead = weather[(weather["data_type"] == "forecast") & (weather["observed_at"] <= now + pd.Timedelta(hours=24))]
     by = {m: ahead[ahead["metric"] == m].set_index("observed_at")["value"]
