@@ -94,6 +94,7 @@ The model learns how far the 24-hour forecast misses at each airport, then corre
 - [x] Pick the pilot city with the best station coverage in your Phase 1 table
 - [x] Train a PM2.5 model for 6 and 24 hours ahead, using station history plus forecast weather. Trained on 22 months from 40 OpenAQ stations, so the OpenCity files were not needed
 - [x] Compare with a persistence baseline, station by station
+- [x] Extend it to Mumbai, Bengaluru, Hyderabad and Chennai, each with its own model and test. Salem has no stations
 - [x] Add anomaly flags with a rolling z-score, shown as “unusual reading”, not “pollution event”
 
 **Done when:** the pilot city has a scored PM2.5 forecast, and cities without stations say “No station data”.

@@ -25,7 +25,7 @@ Every step is in the [build plan](docs/PLAN.md).
 
 - **City Overview:** weather and air-quality cards that refresh every minute, a station map and all six cities side by side
 - **Find a place:** search an area or landmark to see everything known about that spot: weather now and for 24 hours, the nearest air-quality stations, AQI, PM2.5 forecast, the airport ML forecast and the flood score, with distances
-- **Air quality:** India's AQI from 24-hour averages, PM2.5 hour by hour, a Delhi forecast and unusual readings
+- **Air quality:** India's AQI from 24-hour averages, PM2.5 hour by hour, a forecast for every city with stations, and unusual readings
 - **Weather:** seven days of measured temperature and up to three days of forecast
 - **Flood map:** areas of every city ranked by how easily water could collect, with reasons. Bengaluru's is checked against reported points; the others are experimental
 - **ML forecast:** the next 24 hours at each airport, corrected by a model, with its live and long-term accuracy
@@ -50,19 +50,22 @@ rain scores and limits are in the [model card](models/MODEL_CARD.md).
 To train again: run `training-data` in the Actions tab, download the `training-data` branch
 into a folder, then `python -m nexora.ml.train FOLDER`.
 
-## The Delhi PM2.5 model
+## The PM2.5 models
 
-Average miss at one station from 17 Sep to 27 Dec 2026, which the model never saw. The typical
-reading was 98 µg/m³:
+One model per city. Average miss at one station, in µg/m³, from mid-September to late December 2026,
+which the models never saw. "Simple" is the best of three simple methods:
 
-| Method | About 6 hours ahead | About 24 hours ahead |
-| --- | --- | --- |
-| Newest reading stays the same | 55 | 49 |
-| Same hour, a day earlier | 42 | 51 |
-| Average of the last 24 hours | 43 | 49 |
-| **Model** | **36** | **40** |
+| City | Stations | Typical reading | Simple, 6 h | Model, 6 h | Simple, 24 h | Model, 24 h |
+| --- | --- | --- | --- | --- | --- | --- |
+| [Delhi](models/PM25_DELHI.md) | 40 | 98 | 42 | **36** | 49 | **40** |
+| [Mumbai](models/PM25_MUMBAI.md) | 32 | 45 | 14.3 | **12.9** | 16.5 | **14.2** |
+| [Bengaluru](models/PM25_BENGALURU.md) | 10 | 35 | 11.5 | **10.0** | 14.5 | **12.2** |
+| [Hyderabad](models/PM25_HYDERABAD.md) | 10 | 29 | 8.0 | **7.0** | 9.3 | **7.9** |
+| [Chennai](models/PM25_CHENNAI.md) | 6 | 36 | 12.0 | **11.6** | 15.6 | **14.3** |
+| Salem | 0 | No stations, so no forecast | | | | |
 
-It underestimates the worst hours. See the [model card](models/PM25_DELHI.md).
+**All five underestimate the worst hours.** In very bad air, a simple method did as well or better in Mumbai,
+Bengaluru and Chennai. Chennai's 6-hour gain is small enough to be luck. The linked model cards have the details.
 To train again: run `air-history` in the Actions tab, download the `air-history` branch into a
 folder, then `python -m nexora.ml.train_air FOLDER`.
 

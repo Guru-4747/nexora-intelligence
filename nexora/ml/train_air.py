@@ -121,6 +121,14 @@ def card(m: dict) -> str:
     bad = "There were no such hours in the test." if None in bias else (
         f"In those hours the model was off by {bias[0]:+.0f} and {bias[1]:+.0f} µg/m³ on average"
         + (", so **it underestimates the worst hours**." if max(bias) < 0 else "."))
+    simple = ("latest", "yesterday", "day_mean")
+    lost = [ahead for d, ahead in ((a, "6"), (b, "24")) if None not in bias
+            and d["model"]["high_mae"] >= min(d[k]["high_mae"] for k in simple)]
+    if lost:
+        bad += f" A simple method did as well or better in those hours ({' and '.join(lost)} hours ahead)."
+    unsure = [ahead for d, ahead in ((a, "6"), (b, "24"))
+              if min(d["gain_vs_latest_95"][0], d["gain_vs_day_mean_95"][0]) <= 0]
+    doubt = (f"\nThe gain {' and '.join(unsure)} hours ahead is small enough that it could be luck.\n" if unsure else "")
     head = "| Method | About 6 hours ahead | About 24 hours ahead |\n| --- | --- | --- |\n"
     winter = (f"## Last winter check (trained only on earlier data)\n\n{head}{rows(m['checks']['Last winter'])}\n\n"
               if "Last winter" in m["checks"] else "")
@@ -147,7 +155,7 @@ Middle of all stations:
 95% range for the error removed at one station, resampling weeks: against the newest reading,
 {a['gain_vs_latest_95'][0]} to {a['gain_vs_latest_95'][1]} (6 h) and {b['gain_vs_latest_95'][0]} to {b['gain_vs_latest_95'][1]} (24 h);
 against the 24-hour average, {a['gain_vs_day_mean_95'][0]} to {a['gain_vs_day_mean_95'][1]} and {b['gain_vs_day_mean_95'][0]} to {b['gain_vs_day_mean_95'][1]}.
-
+{doubt}
 ## When the air was very bad (over {m['high']} µg/m³)
 
 Average miss in those hours only:

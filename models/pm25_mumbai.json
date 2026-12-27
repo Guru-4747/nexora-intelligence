@@ -1,0 +1,226 @@
+{
+  "version": "v1",
+  "city": "mumbai",
+  "use": {
+    "9": "model",
+    "27": "model"
+  },
+  "high": 81,
+  "trained_at": "2026-12-27T13:12:47+00:00",
+  "scikit_learn": "1.10.0",
+  "start": "2025-02-18",
+  "test_from": "2026-09-19",
+  "test_until": "2026-12-27",
+  "stations": 32,
+  "training_rows": 604379,
+  "checks": {
+    "Last winter": {
+      "9": {
+        "readings": 32393,
+        "typical": 49.3,
+        "latest": {
+          "mae": 18.4,
+          "high_mae": 40.7,
+          "high_bias": -34.3
+        },
+        "yesterday": {
+          "mae": 16.9,
+          "high_mae": 41.2,
+          "high_bias": -33.8
+        },
+        "day_mean": {
+          "mae": 15.8,
+          "high_mae": 40.8,
+          "high_bias": -38.6
+        },
+        "model": {
+          "mae": 13.9,
+          "high_mae": 45.9,
+          "high_bias": -45.0
+        },
+        "high_readings": 3347,
+        "city": {
+          "latest": 10.9,
+          "yesterday": 8.9,
+          "day_mean": 9.1,
+          "model": 7.5
+        }
+      },
+      "27": {
+        "readings": 29686,
+        "typical": 49.2,
+        "latest": {
+          "mae": 19.5,
+          "high_mae": 46.9,
+          "high_bias": -40.5
+        },
+        "yesterday": {
+          "mae": 21.9,
+          "high_mae": 55.4,
+          "high_bias": -49.1
+        },
+        "day_mean": {
+          "mae": 19.7,
+          "high_mae": 51.9,
+          "high_bias": -50.7
+        },
+        "model": {
+          "mae": 16.7,
+          "high_mae": 54.8,
+          "high_bias": -54.3
+        },
+        "high_readings": 3063,
+        "city": {
+          "latest": 10.6,
+          "yesterday": 11.6,
+          "day_mean": 11.2,
+          "model": 8.8
+        }
+      }
+    },
+    "Summer 2026": {
+      "9": {
+        "readings": 52437,
+        "typical": 13.9,
+        "latest": {
+          "mae": 6.3,
+          "high_mae": 30.6,
+          "high_bias": -29.7
+        },
+        "yesterday": {
+          "mae": 5.6,
+          "high_mae": 27.8,
+          "high_bias": -26.5
+        },
+        "day_mean": {
+          "mae": 5.0,
+          "high_mae": 29.7,
+          "high_bias": -29.7
+        },
+        "model": {
+          "mae": 4.8,
+          "high_mae": 43.6,
+          "high_bias": -31.6
+        },
+        "high_readings": 498,
+        "city": {
+          "latest": 2.7,
+          "yesterday": 2.3,
+          "day_mean": 2.2,
+          "model": 2.2
+        }
+      },
+      "27": {
+        "readings": 49342,
+        "typical": 13.9,
+        "latest": {
+          "mae": 6.2,
+          "high_mae": 29.0,
+          "high_bias": -27.5
+        },
+        "yesterday": {
+          "mae": 6.1,
+          "high_mae": 28.2,
+          "high_bias": -24.5
+        },
+        "day_mean": {
+          "mae": 5.3,
+          "high_mae": 27.9,
+          "high_bias": -27.9
+        },
+        "model": {
+          "mae": 5.0,
+          "high_mae": 48.0,
+          "high_bias": -47.3
+        },
+        "high_readings": 478,
+        "city": {
+          "latest": 2.6,
+          "yesterday": 2.6,
+          "day_mean": 2.4,
+          "model": 2.2
+        }
+      }
+    }
+  },
+  "test": {
+    "9": {
+      "readings": 47409,
+      "typical": 45.1,
+      "latest": {
+        "mae": 19.2,
+        "high_mae": 51.0,
+        "high_bias": -36.0
+      },
+      "yesterday": {
+        "mae": 14.6,
+        "high_mae": 38.7,
+        "high_bias": -19.6
+      },
+      "day_mean": {
+        "mae": 14.3,
+        "high_mae": 38.9,
+        "high_bias": -32.7
+      },
+      "model": {
+        "mae": 12.9,
+        "high_mae": 40.6,
+        "high_bias": -39.2
+      },
+      "high_readings": 4821,
+      "city": {
+        "latest": 19.3,
+        "yesterday": 12.9,
+        "day_mean": 13.8,
+        "model": 12.2
+      },
+      "gain_vs_latest_95": [
+        3.6,
+        10.3
+      ],
+      "gain_vs_day_mean_95": [
+        0.4,
+        2.7
+      ]
+    },
+    "27": {
+      "readings": 44213,
+      "typical": 45.3,
+      "latest": {
+        "mae": 17.2,
+        "high_mae": 44.3,
+        "high_bias": -26.8
+      },
+      "yesterday": {
+        "mae": 17.6,
+        "high_mae": 45.1,
+        "high_bias": -27.2
+      },
+      "day_mean": {
+        "mae": 16.5,
+        "high_mae": 42.7,
+        "high_bias": -37.5
+      },
+      "model": {
+        "mae": 14.2,
+        "high_mae": 42.9,
+        "high_bias": -41.8
+      },
+      "high_readings": 4583,
+      "city": {
+        "latest": 15.0,
+        "yesterday": 14.9,
+        "day_mean": 15.2,
+        "model": 13.1
+      },
+      "gain_vs_latest_95": [
+        1.6,
+        4.9
+      ],
+      "gain_vs_day_mean_95": [
+        0.9,
+        4.1
+      ]
+    }
+  }
+}
