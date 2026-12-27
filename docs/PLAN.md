@@ -58,14 +58,14 @@ GitHub can start scheduled jobs late, sometimes by an hour or more, and stops th
 
 **Done when:** the collector has run for 48 hours on its own, and every city has METAR rows with no duplicates.
 
-### Phase 2: Live dashboard, online (built, not yet public)
+### Phase 2: Live dashboard, online (done; offline test on a laptop still to do)
 
 - [x] Build City Overview: measured temperature and wind, model rainfall, PM2.5 where it exists, and a map
 - [x] Put the live cards inside `@st.fragment(run_every="60s")`, so only they refresh
 - [x] Cache each source with a shared cache in `live.py`: 10 minutes for airports, 15 for Open-Meteo. The screen checks every minute; the APIs are not called every minute
 - [x] Show label, unit, source, reading time and freshness badge on every value
 - [x] Add Weather Intelligence: the last 7 days measured, the next 3 days forecast, in visibly different line styles
-- [ ] Deploy to Streamlit Community Cloud now, not at the end
+- [x] Deploy to Streamlit Community Cloud now, not at the end
 - [ ] Turn off your Wi-Fi during a local run and check that the app shows old values with their age instead of crashing
 
 **Done when:** a friend opens the public link and can tell what is measured, what is modelled and how old each value is.
@@ -74,6 +74,7 @@ GitHub can start scheduled jobs late, sometimes by an hour or more, and stops th
 
 The model learns how far the 24-hour forecast misses at each airport, then corrects it.
 
+- [ ] Search for a place inside a city: model weather at that point, and the nearest air-quality stations with their distance
 - [ ] Download past forecasts from Open-Meteo’s Previous Runs API, using the 1-day-ahead values (available from January 2024)
 - [ ] Download matching past METAR readings from the Iowa State archive, at no more than one request per second
 - [ ] Build features known at prediction time only: the forecast, hour, month, humidity, wind, cloud, and errors already known when the forecast was issued

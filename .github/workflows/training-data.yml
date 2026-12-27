@@ -1,0 +1,26 @@
+name: training-data
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - run: python scripts/download_training_data.py "$RUNNER_TEMP/training"
+      - name: Publish as the training-data branch (one commit, replaced each time)
+        run: |
+          cd "$RUNNER_TEMP/training"
+          git init -q -b training-data && git add -A
+          git -c user.name="nexora-training" -c user.email="nexora-training@users.noreply.github.com" commit -qm "Training data $(date -u +%F)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" training-data
+      - name: Try place search
+        run: |
+          for u in "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=2&q=Koramangala%2C+Bengaluru" "https://photon.komoot.io/api/?limit=2&q=Koramangala+Bengaluru"; do
+            curl -s -A "nexora-intelligence/0.1 (student project)" -w "\nHTTP %{http_code}\n" "$u" | cut -c1-900
+          done

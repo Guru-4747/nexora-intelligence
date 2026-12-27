@@ -3,14 +3,17 @@
 Live city intelligence for Bengaluru, Chennai, Salem, Mumbai, Delhi and Hyderabad.
 Every value shows its source, its age, and whether it was measured or modelled.
 
+**[Open the live app](https://nexora-intelligence-yxkxcgwmnxc2ru2aervwzv.streamlit.app)**
+(it sleeps after about 12 hours without visitors; press the button to wake it)
+
 **Status**
 
 | Phase | State |
 | --- | --- |
 | 0. Set up | Done |
 | 1. Live data pipeline | Built and collecting. 48-hour check in progress |
-| 2. Live dashboard | Built. Public link still to come |
-| 3. First ML model | Next |
+| 2. Live dashboard | Done and online |
+| 3. First ML model, and search for a place | In progress |
 | 4 to 9 | Planned |
 
 Every step is in the [build plan](docs/PLAN.md).
