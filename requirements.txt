@@ -1,0 +1,11 @@
+# Packages for later phases are added when that phase starts.
+pandas>=2.2,<4
+pyarrow>=17
+requests>=2.32
+pydantic>=2.8,<3
+pyyaml>=6
+python-dotenv>=1
+tenacity>=9
+tzdata
+streamlit>=1.50,<2
+pytest>=8

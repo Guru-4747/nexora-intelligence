@@ -1,0 +1,4 @@
+[
+ {"icaoId":"VOBL","obsTime":1798362000,"temp":26,"dewp":11,"wdir":120,"wspd":6,"visib":"6+","altim":1017,"lat":13.198,"lon":77.706,"rawOb":"METAR VOBL 270900Z 12006KT 9999 FEW012 SCT080 26/11 Q1017 NOSIG"},
+ {"icaoId":"VOSM","obsTime":1798362000,"temp":31,"dewp":16,"wdir":"VRB","wspd":2,"visib":3.73,"altim":1013,"lat":11.783,"lon":78.065,"rawOb":"METAR VOSM 270900Z VRB02KT 6000 SCT020 31/16 Q1013 NOSIG"}
+]
