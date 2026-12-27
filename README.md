@@ -65,7 +65,7 @@ which the models never saw. "Simple" is the best of three simple methods:
 | Salem | 0 | No stations, so no forecast | | | | |
 
 **All five underestimate the worst hours.** In very bad air, a simple method did as well or better in Mumbai,
-Bengaluru and Chennai. Chennai's 6-hour gain is small enough to be luck. The linked model cards have the details.
+Bengaluru and Chennai, and 24 hours ahead in Hyderabad. Chennai's 6-hour gain is small enough to be luck. The linked model cards have the details.
 To train again: run `air-history` in the Actions tab, download the `air-history` branch into a
 folder, then `python -m nexora.ml.train_air FOLDER`.
 
