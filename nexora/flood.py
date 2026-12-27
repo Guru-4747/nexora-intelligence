@@ -1,4 +1,4 @@
-"""Bengaluru flood susceptibility: the saved terrain map, plus the rain forecast.
+"""Flood susceptibility for each city: the saved terrain map, plus the rain forecast.
 
 This is a ranking of places against each other. It is not a flood forecast.
 """
@@ -12,7 +12,6 @@ import yaml
 from nexora.config import ROOT
 from nexora.sources.openaq import distance_km
 
-CITY = "bengaluru"
 REASONS = {
     "low": lambda r: f"about {r.below_m:.0f} m lower than the land around it" if r.below_m >= 1 else
     "lower than most areas compared with the land around it",
@@ -22,13 +21,13 @@ REASONS = {
 
 
 @lru_cache
-def shapes() -> dict:
-    return json.loads((ROOT / "maps/bengaluru_flood.geojson").read_text())
+def shapes(city_id: str) -> dict:
+    return json.loads((ROOT / f"maps/{city_id}_flood.geojson").read_text())
 
 
 @lru_cache
-def info() -> dict:
-    return json.loads((ROOT / "maps/bengaluru_flood.json").read_text())
+def info(city_id: str) -> dict:
+    return json.loads((ROOT / f"maps/{city_id}_flood.json").read_text())
 
 
 @lru_cache
@@ -37,16 +36,45 @@ def settings() -> dict:
 
 
 @lru_cache
-def _areas() -> pd.DataFrame:
-    return pd.DataFrame([{"cell": f["id"], **f["properties"]} for f in shapes()["features"]])
+def _areas(city_id: str) -> pd.DataFrame:
+    return pd.DataFrame([{"cell": f["id"], **f["properties"]} for f in shapes(city_id)["features"]])
 
 
-def areas() -> pd.DataFrame:
-    return _areas().copy()
+def areas(city_id: str) -> pd.DataFrame:
+    return _areas(city_id).copy()
 
 
-def points() -> pd.DataFrame:
-    return pd.read_csv(ROOT / "maps/bengaluru_flood_points.csv")
+def points(city_id: str) -> pd.DataFrame | None:
+    path = ROOT / f"maps/{city_id}_flood_points.csv"
+    return pd.read_csv(path) if path.exists() else None
+
+
+def checked(city_id: str) -> bool:
+    """True only where the map clearly beat chance on a list of real flood points."""
+    return info(city_id).get("score", {}).get("auc_95", [0])[0] > 0.5
+
+
+def trust(city_id: str) -> str:
+    """One or two sentences on how far to trust this city's map."""
+    m = info(city_id)
+    if checked(city_id):
+        return f"Tested on {m['points_inside']} flood points {m['list']['by']} listed in {m['list']['year']}, and clearly better than chance."
+    if "score" in m:
+        return (f"In a small test on {m['points_inside']} places {m['list']['by']} listed in {m['list']['year']}, "
+                "it did no better than chance. Read it as a description of the land, not a guide to flooding.")
+    return "Not tested, because we found no public list of flood points with locations for this city. Use it as a rough guide."
+
+
+def gaps(city_id: str) -> list[str]:
+    """Things about this city that make the map weaker."""
+    df, out = _areas(city_id), []
+    if info(city_id)["coastal"]:
+        out.append("Tides and storm surge are not included, and they matter in a coastal city.")
+    if df["above_drain_m"].median() < 5:
+        out.append("The city is very flat. Satellite heights can be wrong by a few metres, as much as the differences between areas.")
+    if df["drain_m"].median() > 1000:
+        out.append("OpenStreetMap shows few drains and streams here, so the distance-to-drain factor is weak.")
+    return out
 
 
 def band(score: float) -> str:
@@ -72,9 +100,9 @@ def with_rain(score: pd.Series, mm: float) -> pd.Series:
     return (score * float(np.clip(mm / settings()["full_rain_mm"], 0, 1))).round().astype(int)
 
 
-def at(lat: float, lon: float):
+def at(city_id: str, lat: float, lon: float):
     """The area containing a point, or None outside the city."""
-    df = _areas()
+    df = _areas(city_id)
     near = df[(df["lat"] - lat).abs().lt(0.02) & (df["lon"] - lon).abs().lt(0.02)]
     if near.empty:
         return None

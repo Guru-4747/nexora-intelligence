@@ -1,0 +1,64 @@
+{
+  "city": "chennai",
+  "cells": 557,
+  "km2": 441,
+  "coastal": true,
+  "list": {
+    "by": "Greater Chennai Corporation",
+    "year": 2018,
+    "exact": false,
+    "listed": 53,
+    "url": "https://citizenmatters.in/wp-content/uploads/2020/10/2018-Vulnerable-areas-Chennai.pdf"
+  },
+  "points_listed": 16,
+  "points_inside": 16,
+  "cells_with_points": 11,
+  "score": {
+    "auc": 0.479,
+    "auc_95": [
+      0.36,
+      0.63
+    ],
+    "points_in_top_fifth": 0.062
+  },
+  "without_near_drain": {
+    "auc": 0.511,
+    "auc_95": [
+      0.38,
+      0.66
+    ],
+    "points_in_top_fifth": 0.25
+  },
+  "bands": [
+    {
+      "band": "0-20",
+      "cells": 114,
+      "points": 1,
+      "cells_with_points": 0.009
+    },
+    {
+      "band": "21-40",
+      "cells": 111,
+      "points": 5,
+      "cells_with_points": 0.036
+    },
+    {
+      "band": "41-60",
+      "cells": 111,
+      "points": 5,
+      "cells_with_points": 0.036
+    },
+    {
+      "band": "61-80",
+      "cells": 112,
+      "points": 4,
+      "cells_with_points": 0.009
+    },
+    {
+      "band": "81-100",
+      "cells": 109,
+      "points": 1,
+      "cells_with_points": 0.009
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""Live Delhi PM2.5 forecast, and readings that look out of place in any city."""
+"""Live PM2.5 forecast for each city with a model, and readings that look out of place in any city."""
 import json
 from datetime import timedelta
 
@@ -11,11 +11,14 @@ from nexora.ml import air_features as F
 from nexora.ml import train_air
 
 WEATHER_URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
-_model = None
+AHEAD = {9: 6, 27: 24}  # hours after the newest reading: roughly hours from now
+_models = {}
 
 
-def info() -> dict:
-    return json.loads((train_air.MODELS / "pm25_delhi.json").read_text())
+def info(city_id: str) -> dict | None:
+    """Test results and which method to show, or None where the city has no model."""
+    path = train_air.MODELS / f"pm25_{city_id}.json"
+    return json.loads(path.read_text()) if path.exists() else None
 
 
 def _weather(city) -> pd.DataFrame:
@@ -28,9 +31,8 @@ def _weather(city) -> pd.DataFrame:
     return df.dropna()
 
 
-def forecast(hours: pd.DataFrame, weather: pd.DataFrame, now: pd.Timestamp) -> pd.DataFrame:
+def forecast(hours: pd.DataFrame, weather: pd.DataFrame, now: pd.Timestamp, city_id: str) -> pd.DataFrame:
     """A row per station and horizon, for stations heard from in the last 6 hours."""
-    global _model
     d = hours[(hours["metric"] == "pm25_1h") & (hours["quality_flag"] == "ok")]
     g = F.grid(d.rename(columns={"observed_at": "time", "location_id": "station", "value": "pm25"}))
     where = d.groupby("location_id")[["latitude", "longitude"]].first()
@@ -41,18 +43,25 @@ def forecast(hours: pd.DataFrame, weather: pd.DataFrame, now: pd.Timestamp) -> p
     df = df[(now - df["t0"] <= pd.Timedelta(hours=6)) & (df["time"] > now) & df["mean24"].notna()].copy()
     if df.empty:
         return df
-    if _model is None:
-        _model = joblib.load(train_air.MODELS / "pm25_delhi.joblib")
-    df["model"] = train_air.predict(_model, df)
+    if city_id not in _models:
+        _models[city_id] = joblib.load(train_air.MODELS / f"pm25_{city_id}.joblib")
+    df["model"] = train_air.predict(_models[city_id], df)
+    df["best"] = np.nan
+    for h, method in info(city_id)["use"].items():
+        rows = df["horizon"] == int(h)
+        df.loc[rows, "best"] = df.loc[rows, train_air.METHODS[method]]
+    df["best"] = df["best"].fillna(df["model"])
     df["name"] = df["station"].map(d.groupby("location_id")["location_name"].last())
     return df
 
 
 def outlook(city, hours: pd.DataFrame) -> tuple[pd.DataFrame, bool]:
+    if info(city.id) is None:
+        return pd.DataFrame(), False
     weather, down = live.cached(f"air-weather:{city.id}", timedelta(minutes=60), lambda: _weather(city))
     if weather is None:
         return pd.DataFrame(), down
-    return forecast(hours, weather, pd.Timestamp.now("UTC")), down
+    return forecast(hours, weather, pd.Timestamp.now("UTC"), city.id), down
 
 
 def unusual(hours: pd.DataFrame, last: int = 6) -> pd.DataFrame:

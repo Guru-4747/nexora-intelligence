@@ -1,7 +1,12 @@
 {
   "version": "v1",
   "city": "delhi",
-  "trained_at": "2026-12-27T12:01:18+00:00",
+  "use": {
+    "9": "model",
+    "27": "model"
+  },
+  "high": 250,
+  "trained_at": "2026-12-27T12:58:13+00:00",
   "scikit_learn": "1.10.0",
   "start": "2025-02-18",
   "test_from": "2026-09-17",

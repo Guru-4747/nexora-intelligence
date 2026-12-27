@@ -2,10 +2,13 @@
 from datetime import timedelta
 
 import pandas as pd
+import pytest
 
 from nexora import flood, places, store
+from nexora.config import load_cities
 from tests.test_app import ago, cards, rec, show
 
+CITIES = [c.id for c in load_cities()]
 NOW = pd.Timestamp.now("UTC")
 
 
@@ -14,21 +17,22 @@ def rain(mm, hours=30):
                 value=mm, observed_at=NOW + timedelta(hours=h), retrieved_at=ago(minutes=2)) for h in range(1, hours)]
 
 
-def test_map_is_complete_and_ranked():
-    df = flood.areas()
-    assert len(df) == flood.info()["cells"] > 900 and df["cell"].is_unique
-    assert df["score"].between(0, 100).all() and df["reported"].sum() == flood.info()["points_inside"]
-
-
-def test_map_is_better_than_chance_on_the_recorded_check():
-    s = flood.info()["score"]
-    assert s["auc_95"][0] > 0.5 and s["points_in_top_fifth"] > 0.3
-
-
-def test_higher_factors_give_higher_scores():
-    df = flood.areas()
+@pytest.mark.parametrize("city", CITIES)
+def test_every_city_has_a_complete_ranked_map(city):
+    df, meta = flood.areas(city), flood.info(city)
+    assert len(df) == meta["cells"] > 300 and df["cell"].is_unique
+    assert df["score"].between(0, 100).all() and df["reported"].sum() == meta.get("points_inside", 0)
     ranks = df[[c for c in df if c.startswith("rank_")]].mean(axis=1)
     assert ranks.corr(df["score"], method="spearman") > 0.999
+    c = next(c for c in load_cities() if c.id == city)
+    assert flood.at(city, c.latitude, c.longitude) is not None
+
+
+def test_only_a_map_that_beat_chance_is_called_checked():
+    assert [c for c in CITIES if flood.checked(c)] == ["bengaluru"]
+    assert "no better than chance" in flood.trust("chennai") and "Not tested" in flood.trust("delhi")
+    assert any("Tides" in g for g in flood.gaps("mumbai")) and any("Tides" in g for g in flood.gaps("chennai"))
+    assert not any("Tides" in g for g in flood.gaps("delhi"))
 
 
 def test_rain_scales_the_score():
@@ -43,14 +47,14 @@ def test_rain_counts_only_the_next_24_hours():
 
 
 def test_finding_the_area_of_a_point():
-    r = flood.areas().iloc[100]
-    assert flood.at(r["lat"], r["lon"]).cell == r["cell"]
-    assert flood.at(13.08, 80.27) is None
+    r = flood.areas("bengaluru").iloc[100]
+    assert flood.at("bengaluru", r["lat"], r["lon"]).cell == r["cell"]
+    assert flood.at("bengaluru", 13.08, 80.27) is None
 
 
 def test_flood_page_with_rain_and_a_place(monkeypatch):
     store.save(rain(1))
-    r = flood.areas().sort_values("score").iloc[-1]
+    r = flood.areas("bengaluru").sort_values("score").iloc[-1]
     monkeypatch.setattr(places, "search", lambda t, c: ([places.Place("Somewhere", "Somewhere", r["lat"], r["lon"])], False))
     at = show("views/flood.py")
     assert cards(at)["Rain forecast, next 24 hours"] == "24.0 mm"
@@ -59,6 +63,11 @@ def test_flood_page_with_rain_and_a_place(monkeypatch):
     assert not at.exception and any("Somewhere: 100 out of 100" in m.value for m in at.markdown)
 
 
-def test_flood_page_offline_and_other_city():
-    assert cards(show("views/flood.py"))["Rain forecast, next 24 hours"] == "No data"
-    assert "Bengaluru only" in show("views/flood.py", city="Delhi").info[0].value
+@pytest.mark.parametrize("city", [c.name for c in load_cities()])
+def test_flood_page_offline_in_every_city(city):
+    at = show("views/flood.py", city=city)
+    assert cards(at)["Rain forecast, next 24 hours"] == "No data" and city in at.title[0].value
+    if city == "Bengaluru":
+        assert "Checked" in at.success[0].value
+    else:
+        assert "Experimental" in at.warning[0].value and not at.success

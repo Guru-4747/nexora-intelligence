@@ -62,20 +62,32 @@ reading was 98 µg/m³:
 | Average of the last 24 hours | 43 | 49 |
 | **Model** | **36** | **40** |
 
-It underestimates the worst hours. See the [model card](models/PM25_MODEL_CARD.md).
+It underestimates the worst hours. See the [model card](models/PM25_DELHI.md).
 To train again: run `air-history` in the Actions tab, download the `air-history` branch into a
 folder, then `python -m nexora.ml.train_air FOLDER`.
 
 The AQI needs 16 of the last 24 hours. OpenAQ's feed from Indian government stations had large gaps
 from 23 Dec 2026, and the app shows no AQI while that lasts.
 
-## The Bengaluru flood map
+## The flood maps
 
-It ranks 942 areas of about 0.7 km² using four equally weighted factors: low compared with nearby land,
+Every city has a map of areas of about 0.7 km², ranked against each other using four equally weighted factors: low compared with nearby land,
 little height above a channel, near a mapped drain, and a large area draining through. It is a
 susceptibility estimate, not a flood forecast.
 
-Checked against 191 flood-vulnerable points BBMP listed in 2020:
+| City | Areas | Status |
+| --- | --- | --- |
+| Bengaluru | 942 | **Checked**: clearly better than chance on 191 listed points |
+| Chennai | 557 | **Experimental**: no better than chance on the 16 listed places we could locate (AUC 0.48, 95% range 0.36 to 0.63) |
+| Delhi | 1,940 | **Experimental**: no list with locations found |
+| Hyderabad | 806 | **Experimental**: no list with locations found |
+| Mumbai | 701 | **Experimental**: no list with locations found |
+| Salem taluk | 362 | **Experimental**: no list with locations found |
+
+The weights were chosen for Bengaluru and used unchanged elsewhere. Chennai and Mumbai have tides, which the
+maps leave out. Very flat land, as in Chennai and Delhi, is hard to rank from satellite heights.
+
+Bengaluru, checked against 191 flood-vulnerable points BBMP listed in 2020:
 
 | Score | Areas | Listed points | Areas with a listed point |
 | --- | --- | --- | --- |

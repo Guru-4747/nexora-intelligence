@@ -86,8 +86,8 @@ def test_features_use_nothing_after_the_newest_reading():
 
 def test_live_forecast_covers_every_station():
     from nexora.ml import predict_air
-    fc = predict_air.forecast(city_hours(), weather(), END)
-    assert len(fc) == 12 and (fc["time"] > END).all() and fc["model"].between(20, 400).all()
+    fc = predict_air.forecast(city_hours(), weather(), END, "delhi")
+    assert len(fc) == 12 and (fc["time"] > END).all() and fc["best"].between(20, 400).all()
 
 
 def test_only_a_sudden_local_change_is_unusual():
@@ -96,10 +96,15 @@ def test_only_a_sudden_local_change_is_unusual():
     assert predict_air.unusual(city_hours(spike=5))["station"].tolist() == ["S0"]
 
 
-def test_air_model_beat_the_simple_methods():
+def test_each_city_shows_the_method_that_did_best_in_its_test():
+    from nexora.config import load_cities
     from nexora.ml import predict_air
-    for t in predict_air.info()["test"].values():
-        assert t["model"]["mae"] < min(t[k]["mae"] for k in ("latest", "yesterday", "day_mean"))
+    have = {c.id: predict_air.info(c.id) for c in load_cities()}
+    assert have["delhi"] and have["salem"] is None
+    for city, meta in have.items():
+        for h, t in (meta["test"] if meta else {}).items():
+            scores = {k: t[k]["mae"] for k in ("latest", "yesterday", "day_mean", "model")}
+            assert scores[meta["use"][h]] == min(scores.values()) and meta["city"] == city
 
 
 def test_air_page(monkeypatch):
@@ -113,7 +118,7 @@ def test_air_page(monkeypatch):
     monkeypatch.setattr(predict_air, "_weather", lambda c: weather())
     at = show("views/air.py", city="Delhi")
     assert "Poor" in cards(at)["City average"] and "In about 6 hours" in cards(at)
-    assert "Only 6 stations" in at.warning[0].value
+    assert "Only 6 of 40 stations" in at.warning[0].value
 
 
 def test_air_page_without_stations():

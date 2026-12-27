@@ -2,11 +2,18 @@
   "city": "bengaluru",
   "cells": 942,
   "km2": 716,
+  "coastal": false,
+  "list": {
+    "by": "BBMP",
+    "year": 2020,
+    "exact": true,
+    "url": "https://citizenmatters.in/bengaluru-rain-flooding-stormwater-drains-vulnerable-areas-list/"
+  },
   "points_listed": 201,
   "points_inside": 191,
   "cells_with_points": 149,
   "score": {
-    "auc": 0.703,
+    "auc": 0.702,
     "auc_95": [
       0.66,
       0.75
@@ -14,51 +21,51 @@
     "points_in_top_fifth": 0.419
   },
   "without_near_drain": {
-    "auc": 0.69,
+    "auc": 0.688,
     "auc_95": [
       0.64,
-      0.74
+      0.73
     ],
-    "points_in_top_fifth": 0.387
+    "points_in_top_fifth": 0.366
   },
+  "bands": [
+    {
+      "band": "0-20",
+      "cells": 193,
+      "points": 5,
+      "cells_with_points": 0.026
+    },
+    {
+      "band": "21-40",
+      "cells": 188,
+      "points": 20,
+      "cells_with_points": 0.096
+    },
+    {
+      "band": "41-60",
+      "cells": 188,
+      "points": 39,
+      "cells_with_points": 0.16
+    },
+    {
+      "band": "61-80",
+      "cells": 189,
+      "points": 49,
+      "cells_with_points": 0.217
+    },
+    {
+      "band": "81-100",
+      "cells": 184,
+      "points": 78,
+      "cells_with_points": 0.299
+    }
+  ],
   "fitted_on_other_areas": {
     "auc": 0.684,
     "auc_95": [
       0.64,
       0.73
     ],
-    "points_in_top_fifth": 0.361
-  },
-  "bands": [
-    {
-      "band": "0-20",
-      "cells": 193,
-      "points": 7,
-      "cells_with_points": 0.036
-    },
-    {
-      "band": "21-40",
-      "cells": 188,
-      "points": 23,
-      "cells_with_points": 0.101
-    },
-    {
-      "band": "41-60",
-      "cells": 189,
-      "points": 35,
-      "cells_with_points": 0.148
-    },
-    {
-      "band": "61-80",
-      "cells": 187,
-      "points": 46,
-      "cells_with_points": 0.203
-    },
-    {
-      "band": "81-100",
-      "cells": 185,
-      "points": 80,
-      "cells_with_points": 0.308
-    }
-  ]
+    "points_in_top_fifth": 0.372
+  }
 }

@@ -34,6 +34,10 @@ def stations(hours: pd.DataFrame, now: pd.Timestamp) -> pd.DataFrame:
     """One row per station from hourly averages (source openaq_hours).
 
     The 24 hours end at the station's newest hour, which must be under 6 hours old."""
+    cols = ["city_id", "location_id", "location_name", "latitude", "longitude", "until", "aqi", "main",
+            "category", "pm25_24h", "pm10_24h", "no2_24h", "hours"]
+    if hours.empty:
+        return pd.DataFrame(columns=cols)
     d = hours[(hours["quality_flag"] == "ok") & (hours["unit"] == "µg/m³")].copy()
     d["pollutant"] = d["metric"].str.removesuffix("_1h")
     d = d[d["pollutant"].isin(POINTS)].assign(hour=lambda x: x["observed_at"].dt.floor("h"))
@@ -57,6 +61,4 @@ def stations(hours: pd.DataFrame, now: pd.Timestamp) -> pd.DataFrame:
                      "aqi": value, "main": main, "category": category(value) if value is not None else None,
                      **{f"{p}_24h": s["mean"].get(p) for p in POINTS},
                      "hours": int(day.groupby("pollutant").size().max())})
-    cols = ["city_id", "location_id", "location_name", "latitude", "longitude", "until", "aqi", "main",
-            "category", "pm25_24h", "pm10_24h", "no2_24h", "hours"]
     return pd.DataFrame(rows, columns=cols)

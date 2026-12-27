@@ -139,12 +139,12 @@ def station_map(df: pd.DataFrame, pm25: pd.DataFrame, city, dark: bool, describe
     return fig
 
 
-def flood_map(df: pd.DataFrame, shapes: dict, points, city, dark: bool, flood) -> go.Figure:
+def flood_map(df: pd.DataFrame, shapes: dict, points, city, dark: bool, flood, listed_by: str = "") -> go.Figure:
     """Areas coloured by the column shown, with reasons on hover."""
     ink, text = INK[dark], []
     for r in df.itertuples():
         why = "".join(f"<br>• {w}" for w in flood.reasons(r))
-        listed = f"<br>BBMP listed {r.reported} flood point{'s' if r.reported > 1 else ''} here" if r.reported else ""
+        listed = f"<br>{listed_by} listed {r.reported} flood point{'s' if r.reported > 1 else ''} here" if r.reported else ""
         rain = "" if r.shown == r.score else f"<br>With the rain forecast: {r.shown}"
         text.append(f"<b>Terrain score {r.score}</b> ({flood.band(r.score).lower()}){rain}{why}{listed}")
     fig = go.Figure(go.Choroplethmap(

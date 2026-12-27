@@ -1,7 +1,7 @@
-"""Build maps/bengaluru_flood.geojson and check it against BBMP's flood list.
+"""Build maps/<city>_flood.geojson, and check it where a list of flood-prone places exists.
 
     pip install h3 scipy      (and pdftotext from Poppler)
-    python scripts/build_flood_map.py FOLDER_WITH_FLOOD_DATA
+    python scripts/build_flood_map.py FOLDER_WITH_FLOOD_DATA [city ...]
 """
 import heapq
 import json
@@ -21,16 +21,21 @@ from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupKFold, cross_val_predict
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from nexora.config import load_cities  # noqa: E402
+
 RES = 8                          # H3 cells of about 0.7 km²
-M = np.array([110574, 108470])   # metres per degree of latitude and longitude here
+M = np.array([110574.0, 108470.0])   # metres per degree of latitude and longitude, set for each city
+# OpenStreetMap areas that make up each city
+BOUNDARY = {"bengaluru": [19369533, 19369534, 19369535, 19369536, 19369537], "chennai": [1766358],
+            "salem": [10322213], "mumbai": [7888990], "delhi": [1942586], "hyderabad": [7868535]}
 
 
-def city_cells(osm: list) -> list:
-    """Cells whose centre is inside one of the five city corporations."""
+def city_cells(areas: list, wanted: list) -> list:
+    """Cells whose centre is inside the city."""
     cells = set()
-    for e in osm:
-        name = e.get("tags", {}).get("name", "") + e.get("tags", {}).get("name:en", "")
-        if e["type"] != "relation" or "City Corporation" not in name:
+    for e in areas:
+        if e["id"] not in wanted:
             continue
         parts = [[(q["lat"], q["lon"]) for q in m["geometry"]] for m in e["members"]
                  if m["type"] == "way" and m.get("role") == "outer" and "geometry" in m]
@@ -42,6 +47,8 @@ def city_cells(osm: list) -> list:
                     break
                 s = parts.pop(k)
                 ring += (s if s[0] == ring[-1] else s[::-1])[1:]
+            if len(ring) < 4 or ring[0] != ring[-1]:
+                continue
             cells |= set(h3.h3shape_to_cells(h3.LatLngPoly(ring), RES))
     return sorted(cells)
 
@@ -95,6 +102,8 @@ def terrain(folder: Path, osm: list, cells: list) -> pd.DataFrame:
     g = np.percentile(z[:h * 3, :w * 3].reshape(h, 3, w, 3).transpose(0, 2, 1, 3).reshape(h, w, 9), 20, axis=2)
     g = ndimage.gaussian_filter(g.astype(float), 0.7)
     cy, cx = 3 * dy * M[0], 3 * dx * M[1]
+    if cx < 60 or cx > 120:
+        raise SystemExit(f"unexpected pixel width {cx:.0f} m")
     flow, above = drainage(g, cx * cy / 1e6)
     around = ndimage.uniform_filter(g, 2 * int(1500 / cx) + 1)
 
@@ -110,10 +119,11 @@ def terrain(folder: Path, osm: list, cells: list) -> pd.DataFrame:
     lon = west + (np.arange(w) * 3 + 1.5) * dx
     p = np.array(np.meshgrid(lat, lon, indexing="ij")).reshape(2, -1).T
     px = pd.DataFrame({"height": g.ravel(), "below": (around - g).ravel(), "above": above.ravel(),
-                       "flow": flow.ravel(), "drain": cKDTree(np.vstack(points) * M).query(p * M)[0]})
+                       "flow": flow.ravel(), "sea": (np.abs(z[:h * 3, :w * 3]).reshape(h, 3, w, 3).max(axis=(1, 3)) < 0.05).ravel(), "drain": cKDTree(np.vstack(points) * M).query(p * M)[0]})
     px["cell"] = [h3.latlng_to_cell(a, b, RES) for a, b in p]
-    q = px[px["cell"].isin(set(cells))].groupby("cell")
-    return pd.DataFrame({"height_m": q["height"].mean(), "below_m": q["below"].mean(), "above_drain_m": q["above"].mean(),
+    q = px[px["cell"].isin(set(cells)) & ~px["sea"]].groupby("cell")
+    land = q.size() / px.groupby("cell").size()
+    return pd.DataFrame({"land": land, "height_m": q["height"].mean(), "below_m": q["below"].mean(), "above_drain_m": q["above"].mean(),
                          "drain_m": q["drain"].mean(), "upstream_km2": q["flow"].max()})
 
 
@@ -124,34 +134,57 @@ def check(score: np.ndarray, points: np.ndarray) -> dict:
             "points_in_top_fifth": round(float(points[score >= np.quantile(score, 0.8)].sum() / points.sum()), 3)}
 
 
-def main(folder: Path) -> None:
+def listed(city: str, folder: Path) -> tuple[pd.DataFrame, dict]:
+    """Flood-prone places published for this city, and where they come from."""
+    if city == "bengaluru":
+        return flood_points(folder / "bbmp_2020.pdf"), {
+            "by": "BBMP", "year": 2020, "exact": True,
+            "url": "https://citizenmatters.in/bengaluru-rain-flooding-stormwater-drains-vulnerable-areas-list/"}
+    path = ROOT / f"maps/lists/{city}.csv"
+    if path.exists():
+        df = pd.read_csv(path)
+        df["severe"] = False
+        source = json.loads((ROOT / "maps/lists/sources.json").read_text())[city]
+        return df.assign(cell=[h3.latlng_to_cell(a, b, RES) for a, b in zip(df["lat"], df["lon"])]), source
+    return pd.DataFrame(columns=["lat", "lon", "severe", "cell"]), {}
+
+
+def build(folder: Path, city: str) -> None:
+    global M
+    centre = next(c for c in load_cities() if c.id == city)
+    M = np.array([110574.0, 111320 * np.cos(np.radians(centre.latitude))])
     osm = json.loads((folder / "osm.json").read_text())
-    cells = city_cells(osm)
+    cells = city_cells(json.loads((folder / "areas.json").read_text()), BOUNDARY[city])
     df = terrain(folder, osm, cells)
+    df = df[df["land"] >= 0.3]
     weights = yaml.safe_load((ROOT / "config/flood.yaml").read_text())["weights"]
     rank = pd.DataFrame({"low": df["below_m"], "above_drain": -df["above_drain_m"], "near_drain": -df["drain_m"],
                          "upstream": df["upstream_km2"]}).rank(pct=True)
     raw = sum(rank[k] * w for k, w in weights.items())
     df["score"] = (raw.rank(pct=True) * 100).round().astype(int)
-    pts = flood_points(folder / "bbmp_2020.pdf")
+    pts, source = listed(city, folder)
     inside = pts[pts["cell"].isin(df.index)]
     df["reported"] = inside["cell"].value_counts().reindex(df.index).fillna(0).astype(int)
-    df["severe"] = inside[inside["severe"]]["cell"].value_counts().reindex(df.index).fillna(0).astype(int)
-
-    n, hit = df["reported"].to_numpy(), (df["reported"] > 0).to_numpy()
-    blocks = pd.factorize(pd.Series([h3.cell_to_parent(c, 6) for c in df.index]))[0]
-    fitted = cross_val_predict(LogisticRegression(), rank, hit, groups=blocks, cv=GroupKFold(8), method="predict_proba")[:, 1]
-    band = pd.cut(df["score"], [-1, 20, 40, 60, 80, 100], labels=["0-20", "21-40", "41-60", "61-80", "81-100"])
-    g = df.groupby(band, observed=True)["reported"]
-    meta = {"city": "bengaluru", "cells": len(df), "km2": round(sum(h3.cell_area(c) for c in df.index)),
-            "points_listed": len(pts), "points_inside": len(inside), "cells_with_points": int(hit.sum()),
-            "score": check(raw.to_numpy(), n),
-            "without_near_drain": check(rank[["low", "above_drain", "upstream"]].mean(axis=1).to_numpy(), n),
-            "fitted_on_other_areas": check(fitted, n),
-            "bands": [{"band": b, "cells": int(c), "points": int(s), "cells_with_points": round(float(k), 3)}
-                      for b, c, s, k in zip(g.size().index, g.size(), g.sum(), g.apply(lambda x: (x > 0).mean()))]}
+    df["severe"] = inside[inside["severe"].astype(bool)]["cell"].value_counts().reindex(df.index).fillna(0).astype(int)
+    meta = {"city": city, "cells": len(df), "km2": round(sum(h3.cell_area(c) for c in df.index)),
+            "coastal": any(e.get("tags", {}).get("natural") == "coastline" for e in osm), "list": source}
+    if len(inside):
+        n, hit = df["reported"].to_numpy(), (df["reported"] > 0).to_numpy()
+        band = pd.cut(df["score"], [-1, 20, 40, 60, 80, 100], labels=["0-20", "21-40", "41-60", "61-80", "81-100"])
+        g = df.groupby(band, observed=True)["reported"]
+        meta |= {"points_listed": len(pts), "points_inside": len(inside), "cells_with_points": int(hit.sum()),
+                 "score": check(raw.to_numpy(), n),
+                 "without_near_drain": check(rank[["low", "above_drain", "upstream"]].mean(axis=1).to_numpy(), n),
+                 "bands": [{"band": b, "cells": int(c), "points": int(s), "cells_with_points": round(float(k), 3)}
+                           for b, c, s, k in zip(g.size().index, g.size(), g.sum(), g.apply(lambda x: (x > 0).mean()))]}
+        if hit.sum() >= 100:
+            blocks = pd.factorize(pd.Series([h3.cell_to_parent(c, 6) for c in df.index]))[0]
+            fitted = cross_val_predict(LogisticRegression(), rank, hit, groups=blocks, cv=GroupKFold(8),
+                                       method="predict_proba")[:, 1]
+            meta["fitted_on_other_areas"] = check(fitted, n)
+        inside[["lat", "lon", "severe"]].to_csv(ROOT / f"maps/{city}_flood_points.csv", index=False)
     (ROOT / "maps").mkdir(exist_ok=True)
-    (ROOT / "maps/bengaluru_flood.json").write_text(json.dumps(meta, indent=2) + "\n")
+    (ROOT / f"maps/{city}_flood.json").write_text(json.dumps(meta, indent=2) + "\n")
     features = []
     for c, r in df.iterrows():
         ring = [[round(b, 5), round(a, 5)] for a, b in h3.cell_to_boundary(c)]
@@ -163,11 +196,12 @@ def main(folder: Path) -> None:
                                         "above_drain_m": round(r["above_drain_m"], 1), "drain_m": round(r["drain_m"]),
                                         "upstream_km2": round(r["upstream_km2"], 1),
                                         "reported": int(r["reported"]), "severe": int(r["severe"])}})
-    (ROOT / "maps/bengaluru_flood.geojson").write_text(
+    (ROOT / f"maps/{city}_flood.geojson").write_text(
         json.dumps({"type": "FeatureCollection", "features": features}, separators=(",", ":")))
-    inside[["lat", "lon", "severe"]].to_csv(ROOT / "maps/bengaluru_flood_points.csv", index=False)
-    print(json.dumps(meta, indent=2))
+    print(json.dumps({k: v for k, v in meta.items() if k != "bands"}))
+    print(df[["height_m", "below_m", "above_drain_m", "drain_m", "upstream_km2"]].describe().loc[["min", "50%", "max"]].round(1).to_string())
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    for name in sys.argv[2:] or BOUNDARY:
+        build(Path(sys.argv[1]) / name, name)

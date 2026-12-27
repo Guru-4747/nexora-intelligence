@@ -104,6 +104,45 @@ def test_place_page(monkeypatch):
     assert "Nearest" not in store.load()["location_name"].tolist()
 
 
+def test_place_page_shows_everything(monkeypatch):
+    from nexora.ml import predict_air
+    from tests.test_air import END, city_hours, weather
+    place = places.Place("Connaught Place", "Connaught Place, New Delhi", 28.632, 77.219)
+    monkeypatch.setattr(places, "_nominatim", lambda t, c: [place])
+    ahead = [rec(city_id="delhi-place", source="open_meteo", data_type="forecast", metric=m, unit=u, value=v,
+                 observed_at=ago(hours=-h)) for h in range(1, 40)
+             for m, u, v in (("temperature", "°C", 20 + h % 5), ("wind_speed", "km/h", 9), ("precipitation_1h", "mm", 0.5))]
+    monkeypatch.setattr(open_meteo, "fetch", lambda cities: ahead)
+    more = [rec(city_id="delhi", source="openaq_hours", location_id="S0", location_name="S0", metric=m, value=v,
+                unit="µg/m³", latitude=28.6, longitude=77.2, observed_at=END - timedelta(hours=h), retrieved_at=END)
+            for m, v in (("pm10_1h", 200), ("no2_1h", 30)) for h in range(2, 26)]
+    saved = pd.concat([city_hours(), store.to_frame(more)])
+    monkeypatch.setattr("nexora.live.history", lambda *a, **k: (saved, False))
+    monkeypatch.setattr(predict_air, "_weather", lambda c: weather())
+    fc, obs = history()
+    monkeypatch.setattr(predict, "_reports", lambda c: (obs, 28.56, 77.1))
+    monkeypatch.setattr(predict, "_forecast", lambda lat, lon: fc)
+    at = show("views/place.py", city="Delhi")
+    at.text_input[0].set_value("connaught place")
+    at.button[0].click().run()
+    assert not at.exception
+    c = cards(at)
+    assert c["Warmest"] == "24 °C" and c["Total rain"] == "12.0 mm" and "Poor" in c["AQI, last 24 hours"]
+    assert "µg/m³" in c["PM2.5 in about 24 hours"] and "°C" in c["Warmest at the airport"]
+    assert any("out of 100" in m.value and "Experimental" in m.value for m in at.markdown)
+
+
+@pytest.mark.parametrize("city", [c.name for c in load_cities()])
+def test_place_page_offline_in_every_city(monkeypatch, city):
+    c = next(c for c in load_cities() if c.name == city)
+    monkeypatch.setattr(places, "_nominatim", lambda t, x: [places.Place("Centre", "Centre", c.latitude, c.longitude)])
+    at = show("views/place.py", city=city)
+    at.text_input[0].set_value("centre")
+    at.button[0].click().run()
+    assert not at.exception and cards(at)["AQI, last 24 hours"] == "No data"
+    assert any("out of 100" in m.value for m in at.markdown)
+
+
 def test_place_not_found(monkeypatch):
     monkeypatch.setattr(places, "_nominatim", lambda t, c: [])
     monkeypatch.setattr(places, "_photon", lambda t, c: [])

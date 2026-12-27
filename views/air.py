@@ -75,9 +75,9 @@ if len(pm):
     st.plotly_chart(charts.pollutant_day(pm, city, ui.is_dark()), width="stretch", key="pm-hours")
 
 st.subheader("PM2.5 forecast")
-meta = predict_air.info()
-if city.id != meta["city"]:
-    st.write("The forecast covers Delhi only for now, because it has the most stations. Pick Delhi in the sidebar to see it.")
+meta = predict_air.info(city.id)
+if meta is None:
+    st.write(f"There is no forecast for {city.name}, because it has too little station data to learn from.")
 else:
     fc, weather_down = predict_air.outlook(city, hours)
     if weather_down:
@@ -88,7 +88,7 @@ else:
         near, far = (fc[fc["horizon"] == h] for h in (9, 27))
         for column, title, value, tag, note in zip(
                 st.columns(3), ("Newest reading", "In about 6 hours", "In about 24 hours"),
-                (near["v0"].median(), near["model"].median(), far["model"].median()),
+                (near["v0"].median(), near["best"].median(), far["best"].median()),
                 (":blue-badge[Observed]", ":violet-badge[Forecast]", ":violet-badge[Forecast]"),
                 (f"Middle of {len(near)} stations, about {ui.clock(near['t0'].median(), city)}",
                  f"About {ui.clock(near['time'].median(), city)}", f"About {ui.clock(far['time'].median(), city)}")):
@@ -96,21 +96,28 @@ else:
                 st.metric(title, f"{value:.0f} µg/m³")
                 st.markdown(tag)
                 st.caption(note)
-        if len(near) < 15:
-            st.warning(f"Only {len(near)} stations have enough recent data for a forecast, so this may not "
-                       "represent all of Delhi.")
+        if len(near) < meta["stations"] / 3:
+            st.warning(f"Only {len(near)} of {meta['stations']} stations have enough recent data for a forecast, so this may not "
+                       f"represent all of {city.name}.")
         test = meta["test"]
-        st.caption(f"In testing, the forecast for the middle of all stations missed by {test['9']['city']['model']:.0f} "
-                   f"µg/m³ about 6 hours ahead and {test['27']['city']['model']:.0f} about 24 hours ahead. "
-                   "**It usually predicts too little when air is at its worst.** Not health advice or an official warning.")
+        simple = [ahead for h, ahead in (("9", "6-hour"), ("27", "24-hour")) if meta["use"][h] != "model"]
+        if simple:
+            st.caption(f"For the {' and '.join(simple)} forecast a simpler method did better than the model in testing, "
+                       "so that one is shown.")
+        bias = [test[h][meta["use"][h]]["high_bias"] for h in ("9", "27")]
+        worst = ("**It usually predicts too little when air is at its worst.** "
+                 if all(b is not None and b < 0 for b in bias) else "")
+        st.caption(f"In testing, the forecast for the middle of all stations missed by {test['9']['city'][meta['use']['9']]:.0f} "
+                   f"µg/m³ about 6 hours ahead and {test['27']['city'][meta['use']['27']]:.0f} about 24 hours ahead. "
+                   f"{worst}Not health advice or an official warning.")
         with st.expander("Forecast for each station"):
-            wide = fc.pivot(index="name", columns="horizon", values="model") if fc["name"].is_unique else \
-                fc.pivot_table(index="name", columns="horizon", values="model")
+            wide = fc.pivot(index="name", columns="horizon", values="best") if fc["name"].is_unique else \
+                fc.pivot_table(index="name", columns="horizon", values="best")
             wide = wide.join(near.groupby("name")["v0"].mean()).reset_index()
             st.dataframe(wide.rename(columns={"name": "Station", "v0": "Newest", 9: "In about 6 h", 27: "In about 24 h"})
                          [["Station", "Newest", "In about 6 h", "In about 24 h"]].round(0), hide_index=True, width="stretch")
     with st.expander("Model card: data, test results and limits"):
-        st.markdown((train_air.MODELS / "PM25_MODEL_CARD.md").read_text().split("\n", 1)[1])
+        st.markdown((train_air.MODELS / f"PM25_{city.id.upper()}.md").read_text().split("\n", 1)[1])
 
 st.subheader("Unusual readings")
 odd = predict_air.unusual(hours)

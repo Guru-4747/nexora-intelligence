@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
 
+from nexora import flood
 from nexora.config import City, load_cities
 from nexora.freshness import age_text, badge
 
@@ -90,3 +91,19 @@ def warn_if_down(down: list[str]) -> None:
     if down:
         names = " and ".join(SOURCE[d] for d in down)
         st.warning(f"{names} did not answer. Showing the last saved values with their real age.")
+
+
+def flood_badge(city: City) -> str:
+    return ":green-badge[Checked]" if flood.checked(city.id) else ":orange-badge[Experimental]"
+
+
+def flood_card(row, title: str, city: City) -> None:
+    """One area's score, the reasons, and any listed flood points."""
+    meta = flood.info(city.id)
+    with st.container(border=True):
+        st.markdown(f"**{title}: {row.score} out of 100** ({flood.band(row.score).lower()}) {flood_badge(city)}")
+        why = flood.reasons(row)
+        st.write(("Main reasons: " + "; ".join(why) + ".") if why else "No factor here is well above the city's average.")
+        if row.reported:
+            st.write(f"{meta['list']['by']} listed {row.reported} flood point{'s' if row.reported > 1 else ''} here in "
+                     f"{meta['list']['year']}" + (f", {row.severe} of them severe." if row.severe else "."))

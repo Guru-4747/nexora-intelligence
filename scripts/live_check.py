@@ -47,21 +47,23 @@ for city in load_cities():
               + (f"{near['km'].iloc[0]:.1f} km" if len(near) else "none"))
         if t.empty:
             problems.append(f"{city.name}: no weather at the place")
-    for page in ("app.py", "views/weather.py", "views/model.py"):
+    for page in ("app.py", "views/weather.py", "views/model.py", "views/flood.py"):
         at = AppTest.from_file(str(ROOT / page), default_timeout=60)
         at.session_state["city"] = city.name
         at.run()
-        if at.exception or at.warning:
-            problems.append(f"{page} for {city.name}: {[e.value for e in [*at.exception, *at.warning]]}")
-    if city.id == "bengaluru":
-        at = AppTest.from_file(str(ROOT / "views/flood.py"), default_timeout=60)
-        at.run()
-        at.text_input[0].set_value("Bellandur")
-        at.button[0].click().run()
-        print(f"{'':10} flood page: {[m.value for m in at.metric]} "
-              f"{[m.value for m in at.markdown if 'out of 100' in m.value]} {[w.value for w in at.warning]}")
-        if at.exception or at.warning:
-            problems.append(f"flood page: {[e.value for e in [*at.exception, *at.warning]]}")
+        # The flood page always warns where its map is experimental; that is not a fault.
+        bad = [e.value for e in [*at.exception, *at.warning] if "Experimental" not in str(e.value)]
+        if bad:
+            problems.append(f"{page} for {city.name}: {bad}")
+    at = AppTest.from_file(str(ROOT / "views/place.py"), default_timeout=90)
+    at.session_state["city"] = city.name
+    at.run()
+    at.text_input[0].set_value(PLACES[city.name])
+    at.button[0].click().run()
+    print(f"{'':10} place page: " + "; ".join(f"{m.label} {m.value}" for m in at.metric))
+    print(f"{'':10} {[m.value for m in at.markdown if 'out of 100' in m.value]} {[w.value[:90] for w in at.warning]}")
+    if at.exception or len(at.metric) < 13:
+        problems.append(f"place page for {city.name}: {len(at.metric)} cards, {[e.value for e in at.exception]}")
     at = AppTest.from_file(str(ROOT / "views/air.py"), default_timeout=60)
     at.session_state["city"] = city.name
     at.run()
