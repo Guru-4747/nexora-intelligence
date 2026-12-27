@@ -62,7 +62,7 @@ for city in load_cities():
     at.button[0].click().run()
     print(f"{'':10} place page: " + "; ".join(f"{m.label} {m.value}" for m in at.metric))
     print(f"{'':10} {[m.value for m in at.markdown if 'out of 100' in m.value]} {[w.value[:90] for w in at.warning]}")
-    if at.exception or len(at.metric) < 13:
+    if at.exception or len(at.metric) < 13 or not any('out of 100' in m.value for m in at.markdown):
         problems.append(f"place page for {city.name}: {len(at.metric)} cards, {[e.value for e in at.exception]}")
     at = AppTest.from_file(str(ROOT / "views/air.py"), default_timeout=60)
     at.session_state["city"] = city.name

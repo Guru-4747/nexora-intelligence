@@ -24,10 +24,10 @@ Every step is in the [build plan](docs/PLAN.md).
 ## What the app shows
 
 - **City Overview:** weather and air-quality cards that refresh every minute, a station map and all six cities side by side
-- **Find a place:** search an area or landmark to see model weather at that spot and the nearest air-quality stations, with their distance
+- **Find a place:** search an area or landmark to see everything known about that spot: weather now and for 24 hours, the nearest air-quality stations, AQI, PM2.5 forecast, the airport ML forecast and the flood score, with distances
 - **Air quality:** India's AQI from 24-hour averages, PM2.5 hour by hour, a Delhi forecast and unusual readings
 - **Weather:** seven days of measured temperature and up to three days of forecast
-- **Flood map:** Bengaluru areas ranked by how easily water could collect, with reasons and a check against reported points
+- **Flood map:** areas of every city ranked by how easily water could collect, with reasons. Bengaluru's is checked against reported points; the others are experimental
 - **ML forecast:** the next 24 hours at each airport, corrected by a model, with its live and long-term accuracy
 
 If a source is down, the app says so and shows the last saved values with their real age.
@@ -82,7 +82,7 @@ susceptibility estimate, not a flood forecast.
 | Delhi | 1,940 | **Experimental**: no list with locations found |
 | Hyderabad | 806 | **Experimental**: no list with locations found |
 | Mumbai | 701 | **Experimental**: no list with locations found |
-| Salem taluk | 362 | **Experimental**: no list with locations found |
+| Salem (10 km circle) | 411 | **Experimental**: no list with locations found |
 
 The weights were chosen for Bengaluru and used unchanged elsewhere. Chennai and Mumbai have tides, which the
 maps leave out. Very flat land, as in Chennai and Delhi, is hard to rank from satellite heights.

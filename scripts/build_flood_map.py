@@ -26,9 +26,10 @@ from nexora.config import load_cities  # noqa: E402
 
 RES = 8                          # H3 cells of about 0.7 km²
 M = np.array([110574.0, 108470.0])   # metres per degree of latitude and longitude, set for each city
-# OpenStreetMap areas that make up each city
+# OpenStreetMap areas that make up each city. Salem city has none there, so it uses a circle
+CIRCLE_KM = 10
 BOUNDARY = {"bengaluru": [19369533, 19369534, 19369535, 19369536, 19369537], "chennai": [1766358],
-            "salem": [10322213], "mumbai": [7888990], "delhi": [1942586], "hyderabad": [7868535]}
+            "mumbai": [7888990], "delhi": [1942586], "hyderabad": [7868535]}
 
 
 def city_cells(areas: list, wanted: list) -> list:
@@ -154,7 +155,12 @@ def build(folder: Path, city: str) -> None:
     centre = next(c for c in load_cities() if c.id == city)
     M = np.array([110574.0, 111320 * np.cos(np.radians(centre.latitude))])
     osm = json.loads((folder / "osm.json").read_text())
-    cells = city_cells(json.loads((folder / "areas.json").read_text()), BOUNDARY[city])
+    if city in BOUNDARY:
+        cells = city_cells(json.loads((folder / "areas.json").read_text()), BOUNDARY[city])
+    else:
+        disk = h3.grid_disk(h3.latlng_to_cell(centre.latitude, centre.longitude, RES), 20)
+        cells = [c for c in disk if h3.great_circle_distance(
+            h3.cell_to_latlng(c), (centre.latitude, centre.longitude)) <= CIRCLE_KM]
     df = terrain(folder, osm, cells)
     df = df[df["land"] >= 0.3]
     weights = yaml.safe_load((ROOT / "config/flood.yaml").read_text())["weights"]
@@ -203,5 +209,5 @@ def build(folder: Path, city: str) -> None:
 
 
 if __name__ == "__main__":
-    for name in sys.argv[2:] or BOUNDARY:
+    for name in sys.argv[2:] or [c.id for c in load_cities()]:
         build(Path(sys.argv[1]) / name, name)

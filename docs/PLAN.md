@@ -105,6 +105,8 @@ The model learns how far the 24-hour forecast misses at each airport, then corre
 - [x] Combine them with rainfall into a 0–100 score, with the weights written in a config file
 - [x] Colour the map by score and list the top reasons for any cell the user clicks
 - [x] Compare high-score cells with waterlogging spots reported by the city or in the news, and record hits and misses
+- [x] Extend the map to all six cities. Only Bengaluru's is checked; Chennai's did no better than chance on 16 places, and no usable list was found for the rest
+- [x] Show everything about a spot on Find a place
 
 Rainfall comes from a coarse model, so it is nearly uniform across a city. Differences between cells come from terrain, not rain. Say this on the page.
 

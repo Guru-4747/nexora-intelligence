@@ -28,6 +28,13 @@ def test_every_city_has_a_complete_ranked_map(city):
     assert flood.at(city, c.latitude, c.longitude) is not None
 
 
+@pytest.mark.parametrize("city,lat,lon", [
+    ("bengaluru", 12.935, 77.624), ("chennai", 13.041, 80.234), ("salem", 11.673, 78.139), ("salem", 11.655, 78.18),
+    ("mumbai", 19.055, 72.84), ("delhi", 28.632, 77.219), ("hyderabad", 17.445, 78.377)])
+def test_well_known_neighbourhoods_are_on_the_map(city, lat, lon):
+    assert flood.at(city, lat, lon) is not None
+
+
 def test_only_a_map_that_beat_chance_is_called_checked():
     assert [c for c in CITIES if flood.checked(c)] == ["bengaluru"]
     assert "no better than chance" in flood.trust("chennai") and "Not tested" in flood.trust("delhi")

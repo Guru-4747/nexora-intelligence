@@ -9,7 +9,7 @@ EXAMPLES = {"bengaluru": "Bellandur", "chennai": "Velachery", "salem": "Fairland
             "mumbai": "Kurla", "delhi": "Minto Road", "hyderabad": "Begumpet"}
 city = ui.current_city()
 df, meta = flood.areas(city.id), flood.info(city.id)
-area = "Salem taluk" if city.id == "salem" else city.name
+area = "a 10 km circle around Salem's centre" if city.id == "salem" else city.name
 st.title(f"{city.name} flood susceptibility")
 st.write(f"**Susceptibility estimate, not a flood forecast.** It ranks {len(df):,} areas of about 0.7 km² in {area} "
          "against each other by how easily water could collect there.")
