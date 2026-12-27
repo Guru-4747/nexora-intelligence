@@ -17,9 +17,9 @@ class Temporary(Exception):
 @retry(retry=retry_if_exception_type(Temporary), stop=stop_after_attempt(3),
        wait=wait_exponential(multiplier=2, min=2, max=20), reraise=True,
        before_sleep=before_sleep_log(log, logging.WARNING))
-def get_json(url: str, params: dict | None = None, headers: dict | None = None):
+def get_json(url: str, params: dict | None = None, headers: dict | None = None, timeout: int = 10):
     try:
-        r = session.get(url, params=params, headers=headers, timeout=10)
+        r = session.get(url, params=params, headers=headers, timeout=timeout)
     except (requests.ConnectionError, requests.Timeout) as e:
         raise Temporary(f"{type(e).__name__} calling {url}") from e
     if r.status_code == 429 or r.status_code >= 500:

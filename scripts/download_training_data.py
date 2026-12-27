@@ -39,7 +39,7 @@ def forecasts(city, lat, lon, end) -> pd.DataFrame:
         h = http.get_json(FORECASTS, {
             "latitude": lat, "longitude": lon, "timezone": "UTC",
             "hourly": ",".join(f"{v}_previous_day1" for v in VARIABLES),
-            "start_date": f"{start:%Y-%m-%d}", "end_date": f"{stop:%Y-%m-%d}"})["hourly"]
+            "start_date": f"{start:%Y-%m-%d}", "end_date": f"{stop:%Y-%m-%d}"}, timeout=90)["hourly"]
         parts.append(pd.DataFrame(h))
         start = stop + timedelta(days=1)
         time.sleep(1)
@@ -55,12 +55,16 @@ def observations(city, end) -> pd.DataFrame:
         b = min(end + timedelta(days=1), datetime(year + 1, 1, 1, tzinfo=timezone.utc))
         for attempt in range(4):
             time.sleep(2 + 15 * attempt)
-            r = http.session.get(ARCHIVE, timeout=120, params={
-                "station": city.airport, "data": ["tmpc", "wxcodes", "metar"], "tz": "Etc/UTC",
-                "year1": a.year, "month1": a.month, "day1": a.day,
-                "year2": b.year, "month2": b.month, "day2": b.day,
-                "format": "onlycomma", "latlon": "no", "missing": "empty", "trace": "empty",
-                "report_type": [3, 4]})
+            try:
+                r = http.session.get(ARCHIVE, timeout=180, params={
+                    "station": city.airport, "data": ["tmpc", "wxcodes", "metar"], "tz": "Etc/UTC",
+                    "year1": a.year, "month1": a.month, "day1": a.day,
+                    "year2": b.year, "month2": b.month, "day2": b.day,
+                    "format": "onlycomma", "latlon": "no", "missing": "empty", "trace": "empty",
+                    "report_type": [3, 4]})
+            except http.requests.RequestException as e:
+                print(city.airport, year, type(e).__name__)
+                continue
             if r.ok and r.text.startswith("station"):
                 break
             print(city.airport, year, r.status_code, r.text[:150])
