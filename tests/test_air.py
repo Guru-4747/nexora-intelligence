@@ -113,7 +113,7 @@ def test_air_page(monkeypatch):
     monkeypatch.setattr(predict_air, "_weather", lambda c: weather())
     at = show("views/air.py", city="Delhi")
     assert "Poor" in cards(at)["City average"] and "In about 6 hours" in cards(at)
-    assert not at.warning
+    assert "Only 6 stations" in at.warning[0].value
 
 
 def test_air_page_without_stations():
