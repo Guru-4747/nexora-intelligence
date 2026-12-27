@@ -18,6 +18,16 @@ log = logging.getLogger("nexora")
 SOURCES = {"metar": metar.fetch, "open_meteo": open_meteo.fetch, "openaq": openaq.fetch}
 
 
+def check_setup() -> None:
+    """Stop early with a clear message if history could not be saved."""
+    try:
+        import pyarrow.parquet  # noqa: F401
+    except ImportError as e:
+        sys.exit(f"pyarrow does not load in this Python, so nothing can be saved.\n"
+                 f"Python: {sys.executable}\nReason: {e}\n"
+                 "Create a separate environment as shown in README.md, then try again.")
+
+
 def run(names=None) -> dict:
     """Run each source on its own, so one failure never stops the others."""
     cities = load_cities()
@@ -50,6 +60,7 @@ def main() -> int:
     ap.add_argument("--every", type=int, metavar="MINUTES", help="repeat (at least 15)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    check_setup()
     while True:
         results = run()
         cov = store.coverage()

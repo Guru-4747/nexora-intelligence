@@ -10,22 +10,27 @@ Every value shows its source, its age, and whether it was measured or modelled.
 Put the folder outside OneDrive and iCloud, for example `D:\nexora-intelligence`.
 Open a terminal inside it. You need Python 3.12 or newer.
 
-Mac:
+Mac with conda (your prompt shows `(base)`):
+
+    conda create -y -n nexora python=3.12
+    conda activate nexora
+
+Mac without conda:
 
     python3.12 -m venv .venv
     source .venv/bin/activate
 
-Windows (Command Prompt):
+Windows (Command Prompt) only:
 
     py -3.12 -m venv .venv
     .venv\Scripts\activate
 
-Then, on both:
+The prompt must now start with `(nexora)` or `(.venv)`, not `(base)`. Then:
 
-    pip install -r requirements.txt
+    python -m pip install -r requirements.txt
     python -m pytest -q
     python -m nexora.collector
-    streamlit run app.py
+    python -m streamlit run app.py
 
 The collector should print `ok` for `metar` and `open_meteo`. `openaq` says
 `skipped` until you add a key.

@@ -1,4 +1,5 @@
 import json
+import sys
 from datetime import datetime, timedelta, timezone
 
 import pandas as pd
@@ -85,6 +86,12 @@ def test_one_failed_source_does_not_stop_the_rest(monkeypatch):
     assert len(store.load()) == 1
     saved = json.loads((config.data_dir() / "status.json").read_text())
     assert saved["metar"]["last_success"] is None
+
+
+def test_collector_explains_a_broken_pyarrow(monkeypatch):
+    monkeypatch.setitem(sys.modules, "pyarrow.parquet", None)
+    with pytest.raises(SystemExit, match="separate environment"):
+        collector.check_setup()
 
 
 def test_http_retries_three_times_then_gives_up(monkeypatch):
