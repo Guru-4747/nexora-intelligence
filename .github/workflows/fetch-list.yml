@@ -8,6 +8,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          mkdir f && cd f && curl -sSfL -A "nexora-intelligence/0.1" -o chennai.pdf "https://citizenmatters.in/wp-content/uploads/2020/10/2018-Vulnerable-areas-Chennai.pdf"
+          mkdir f && cd f
+          cat > w.q <<'Q'
+          [out:json][timeout:170];
+          (relation["boundary"="administrative"]["admin_level"~"^(9|10|11)$"](12.80,80.10,13.25,80.36););
+          out geom;
+          Q
+          cat > n.q <<'Q'
+          [out:json][timeout:170];
+          (
+            way["highway"]["name"](12.80,80.10,13.25,80.36);
+            nwr["place"]["name"](12.80,80.10,13.25,80.36);
+            nwr["amenity"~"school|police|bank"]["name"](12.80,80.10,13.25,80.36);
+          );
+          out tags center;
+          Q
+          for q in w n; do for i in 1 2 3 4; do
+            curl -sSf -A "nexora-intelligence/0.1" --data-urlencode "data@$q.q" -o $q.json https://overpass-api.de/api/interpreter && break; sleep 45; done; done
+          ls -la
           git init -q -b tmp-list && git add -A && git -c user.name=nexora-training -c user.email=nexora-training@users.noreply.github.com commit -qm list
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tmp-list
