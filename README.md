@@ -3,12 +3,38 @@
 Live city intelligence for Bengaluru, Chennai, Salem, Mumbai, Delhi and Hyderabad.
 Every value shows its source, its age, and whether it was measured or modelled.
 
-**Status:** Phase 0 (setup) and Phase 1 (live data pipeline).
+**Status**
+
+| Phase | State |
+| --- | --- |
+| 0. Set up | Done |
+| 1. Live data pipeline | Built and collecting. 48-hour check in progress |
+| 2. Live dashboard | Next |
+| 3 to 9 | Planned |
+
+Every step is in the [build plan](docs/PLAN.md).
+
+## Air-quality coverage
+
+Stations within 25 km that reported in 24 hours, checked 27 Dec 2026:
+
+| City | Stations |
+| --- | --- |
+| Delhi | 40 (the per-city limit, so there may be more) |
+| Mumbai | 32 |
+| Bengaluru | 10 |
+| Hyderabad | 10 |
+| Chennai | 6 |
+| Salem | None found |
+
+Readings were typically 2 to 3 hours old when collected.
 
 ## Run it
 
-Put the folder outside OneDrive and iCloud, for example `D:\nexora-intelligence`.
-Open a terminal inside it. You need Python 3.12 or newer.
+You need Python 3.12 or newer. Keep the folder outside OneDrive and iCloud.
+
+    git clone https://github.com/Guru-4747/nexora-intelligence.git
+    cd nexora-intelligence
 
 Mac with conda (your prompt shows `(base)`):
 
@@ -44,22 +70,12 @@ The collector should print `ok` for `metar` and `open_meteo`. `openaq` says
 
 ## Collect every hour, even with your laptop off
 
-1. Create an empty **public** GitHub repo named `nexora-intelligence`, with no README
-2. In this folder:
+This repo already does this through `.github/workflows/collect.yml`, and saves the
+history in the `data` branch. To set it up in a fork:
 
-       git init -b main
-       git add .
-       git status
-
-   Check that `.env` is **not** listed, then:
-
-       git commit -m "Phase 0 and 1: live data pipeline"
-       git remote add origin https://github.com/YOUR-NAME/nexora-intelligence.git
-       git push -u origin main
-
-3. On GitHub: Settings > Secrets and variables > Actions > New repository secret.
-   Name it `OPENAQ_API_KEY` and paste the key
-4. Actions tab > collect > Run workflow. A branch named `data` should appear
+1. Settings > Secrets and variables > Actions > New repository secret. Name it
+   `OPENAQ_API_KEY` and paste the key
+2. Actions tab > collect > Run workflow. A branch named `data` should appear
 
 GitHub can start scheduled runs late. Each run asks airports for the last three
 hours, so short delays leave no gap. OpenAQ and Open-Meteo give only their latest
@@ -71,8 +87,8 @@ To collect on your own computer instead: `python -m nexora.collector --every 60`
 ## Phase 1 is done when
 
 - [ ] `collect` has run on its own for 48 hours
-- [ ] All six cities have METAR readings
-- [ ] You have noted how many OpenAQ stations each city has (the collector prints this)
+- [x] All six cities have METAR readings
+- [x] The number of OpenAQ stations in each city is recorded
 
 ## How it is organised
 
