@@ -9,10 +9,18 @@ Every value shows its source, its age, and whether it was measured or modelled.
 | --- | --- |
 | 0. Set up | Done |
 | 1. Live data pipeline | Built and collecting. 48-hour check in progress |
-| 2. Live dashboard | Next |
-| 3 to 9 | Planned |
+| 2. Live dashboard | Built. Public link still to come |
+| 3. First ML model | Next |
+| 4 to 9 | Planned |
 
 Every step is in the [build plan](docs/PLAN.md).
+
+## What the app shows
+
+- **City Overview:** weather and air-quality cards that refresh every minute, a station map and all six cities side by side
+- **Weather:** seven days of measured temperature and up to three days of forecast
+
+If a source is down, the app says so and shows the last saved values with their real age.
 
 ## Air-quality coverage
 
@@ -100,7 +108,9 @@ To collect on your own computer instead: `python -m nexora.collector --every 60`
 | `nexora/collector.py` | Runs every source, saves results and `status.json` |
 | `nexora/store.py` | One Parquet file per day. `python -m nexora.store export-sqlite` makes a SQLite copy |
 | `nexora/freshness.py` | Live, Delayed and Stale rules |
-| `app.py` | The Streamlit app |
+| `nexora/live.py` | Live values for the app, with saved values when a source is down |
+| `app.py`, `views/` | The Streamlit app and its pages |
+| `scripts/live_check.py` | Tries every live source and page. Runs from the Actions tab |
 
 ## Known limits
 

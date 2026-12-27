@@ -58,13 +58,13 @@ GitHub can start scheduled jobs late, sometimes by an hour or more, and stops th
 
 **Done when:** the collector has run for 48 hours on its own, and every city has METAR rows with no duplicates.
 
-### Phase 2: Live dashboard, online
+### Phase 2: Live dashboard, online (built, not yet public)
 
-- [ ] Build City Overview: measured temperature and wind, model rainfall, PM2.5 where it exists, and a map
-- [ ] Put the live cards inside `@st.fragment(run_every="60s")`, so only they refresh
-- [ ] Cache each source with `st.cache_data` using the intervals from the source table. The screen checks every minute; the APIs are not called every minute
-- [ ] Show label, unit, source, reading time and freshness badge on every value
-- [ ] Add Weather Intelligence: the last 7 days measured, the next 3 days forecast, in visibly different line styles
+- [x] Build City Overview: measured temperature and wind, model rainfall, PM2.5 where it exists, and a map
+- [x] Put the live cards inside `@st.fragment(run_every="60s")`, so only they refresh
+- [x] Cache each source with a shared cache in `live.py`: 10 minutes for airports, 15 for Open-Meteo. The screen checks every minute; the APIs are not called every minute
+- [x] Show label, unit, source, reading time and freshness badge on every value
+- [x] Add Weather Intelligence: the last 7 days measured, the next 3 days forecast, in visibly different line styles
 - [ ] Deploy to Streamlit Community Cloud now, not at the end
 - [ ] Turn off your Wi-Fi during a local run and check that the app shows old values with their age instead of crashing
 

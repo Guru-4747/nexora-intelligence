@@ -35,5 +35,12 @@ def data_dir() -> Path:
     return Path(os.getenv("NEXORA_DATA_DIR") or ROOT / "data")
 
 
+def data_url() -> str:
+    """Where the hourly collector's history is published. Set it to nothing to
+    use only the history on this computer."""
+    default = "https://raw.githubusercontent.com/Guru-4747/nexora-intelligence/data"
+    return os.getenv("NEXORA_DATA_URL", default).rstrip("/")
+
+
 def openaq_key() -> str | None:
     return (os.getenv("OPENAQ_API_KEY") or "").strip() or None

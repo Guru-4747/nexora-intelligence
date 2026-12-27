@@ -38,15 +38,20 @@ def _merge(new: pd.DataFrame, path: Path, key: list) -> int:
     return len(both) - len(old)
 
 
+def to_frame(records: list[Record]) -> pd.DataFrame:
+    df = pd.DataFrame([r.model_dump(mode="python") for r in records], columns=COLUMNS)
+    df["data_type"] = df["data_type"].map(str)
+    for c in ("observed_at", "retrieved_at"):
+        df[c] = pd.to_datetime(df[c], utc=True).dt.as_unit("ms")
+    return df
+
+
 def save(records: list[Record], root: Path | None = None) -> int:
     """Add records to the history. Returns how many rows were new."""
     if not records:
         return 0
     root = root or data_dir()
-    df = pd.DataFrame([r.model_dump(mode="python") for r in records], columns=COLUMNS)
-    df["data_type"] = df["data_type"].map(str)
-    for c in ("observed_at", "retrieved_at"):
-        df[c] = pd.to_datetime(df[c], utc=True).dt.as_unit("ms")
+    df = to_frame(records)
     added = 0
     is_fc = df["data_type"] == DataType.FORECAST.value
     for day, part in df[~is_fc].groupby(df["observed_at"].dt.strftime("%Y-%m-%d")):

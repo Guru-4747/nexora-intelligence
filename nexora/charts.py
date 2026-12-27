@@ -1,0 +1,86 @@
+"""Charts and the station map. Colours come from a palette checked for colour blindness."""
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import plotly.graph_objects as go
+
+INK = {False: {"measured": "#257de0", "forecast": "#f47230", "muted": "#666666", "ring": "#191919"},
+       True: {"measured": "#338ced", "forecast": "#e76624", "muted": "#9c9c9c", "ring": "#efefef"}}
+RAMP = ["#b6d5f8", "#84b9f3", "#519ced", "#2370cd", "#1757ac", "#0e3d7e"]
+
+
+def _local(times: pd.Series, tz: str) -> pd.Series:
+    return times.dt.tz_convert(ZoneInfo(tz)).dt.tz_localize(None)
+
+
+def _layout(fig, unit: str, height: int) -> go.Figure:
+    fig.update_layout(height=height, margin=dict(l=0, r=0, t=36, b=0), hovermode="x unified",
+                      legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0))
+    fig.update_yaxes(title=unit, zeroline=False)
+    fig.update_xaxes(showgrid=False, tickformat="%d %b")
+    return fig
+
+
+def temperature(week: pd.DataFrame, fc: pd.DataFrame, city, dark: bool) -> go.Figure:
+    ink, fig = INK[dark], go.Figure()
+    m, f = week[week["metric"] == "temperature"], fc[fc["metric"] == "temperature"]
+    if len(m):
+        # Break the line where readings are missing instead of drawing across the gap.
+        s = m.set_index("observed_at")["value"]
+        gaps = s.index[1:][s.index[1:] - s.index[:-1] > pd.Timedelta(hours=3)]
+        for g in gaps:
+            s.loc[g - pd.Timedelta(minutes=1)] = None
+        s = s.sort_index()
+        fig.add_scatter(x=_local(s.index.to_series(), city.timezone), y=s, mode="lines",
+                        name="Measured at the airport", connectgaps=False,
+                        line=dict(color=ink["measured"], width=2), hovertemplate="%{y:g} °C")
+    if len(f):
+        fig.add_scatter(x=_local(f["observed_at"], city.timezone), y=f["value"], mode="lines",
+                        name="Forecast for the city centre",
+                        line=dict(color=ink["forecast"], width=2, dash="dash"),
+                        hovertemplate="%{y:.1f} °C")
+    now = pd.Timestamp.now(ZoneInfo(city.timezone)).tz_localize(None)
+    fig.add_shape(type="line", x0=now, x1=now, y0=0, y1=1, yref="paper",
+                  line=dict(color=ink["muted"], width=1, dash="dot"))
+    fig.add_annotation(x=now, y=1, yref="paper", text="Now", showarrow=False, xanchor="right",
+                       xshift=-4, font=dict(color=ink["muted"]))
+    return _layout(fig, "°C", 380)
+
+
+def rain(fc: pd.DataFrame, city, dark: bool) -> go.Figure:
+    f = fc[fc["metric"] == "precipitation_1h"]
+    fig = go.Figure(go.Bar(x=_local(f["observed_at"], city.timezone), y=f["value"],
+                           marker_color=INK[dark]["forecast"], hovertemplate="%{y:.1f} mm<extra></extra>"))
+    return _layout(fig, "mm in the hour", 260)
+
+
+def station_map(df: pd.DataFrame, pm25: pd.DataFrame, city, dark: bool, describe) -> go.Figure:
+    ink, fig = INK[dark], go.Figure()
+    if len(pm25):
+        fig.add_scattermap(lat=pm25["latitude"], lon=pm25["longitude"], mode="markers",
+                           marker=dict(size=19, color=ink["ring"]), hoverinfo="skip", showlegend=False)
+        fig.add_scattermap(
+            lat=pm25["latitude"], lon=pm25["longitude"], mode="markers", name="PM2.5 station",
+            marker=dict(size=15, color=pm25["value"], colorscale=RAMP[::-1] if dark else RAMP,
+                        colorbar=dict(title="PM2.5<br>µg/m³", thickness=12, len=0.8)),
+            text=[describe(r) for r in pm25.itertuples()], hovertemplate="%{text}<extra></extra>",
+            showlegend=False)
+    airport = df[(df["source"] == "metar") & (df["metric"] == "temperature")]
+    if len(airport):
+        a = airport.iloc[-1]
+        fig.add_scattermap(lat=[a["latitude"]], lon=[a["longitude"]], mode="markers",
+                           marker=dict(size=19, color=ink["ring"]), hoverinfo="skip", showlegend=False)
+        fig.add_scattermap(
+            lat=[a["latitude"]], lon=[a["longitude"]], mode="markers", name="Airport weather station",
+            marker=dict(size=15, color=ink["forecast"]),
+            text=[describe(a)], hovertemplate="%{text}<extra></extra>", showlegend=False)
+    points = pd.concat([pm25, airport])
+    lats = [*points["latitude"], city.latitude]
+    lons = [*points["longitude"], city.longitude]
+    span = max(max(lats) - min(lats), max(lons) - min(lons), 0.08)
+    zoom = 9.6 if span < 0.3 else 9.0 if span < 0.45 else 8.6
+    fig.update_layout(
+        height=460, margin=dict(l=0, r=0, t=0, b=0),
+        map=dict(style="carto-darkmatter" if dark else "carto-positron", zoom=zoom,
+                 center=dict(lat=(max(lats) + min(lats)) / 2, lon=(max(lons) + min(lons)) / 2)))
+    return fig

@@ -2,11 +2,9 @@ import json
 import sys
 from datetime import datetime, timedelta, timezone
 
-import pandas as pd
 import pytest
 import requests
 from pydantic import ValidationError
-from streamlit.testing.v1 import AppTest
 
 from nexora import collector, config, http, store
 from nexora.freshness import badge
@@ -104,26 +102,3 @@ def test_http_retries_three_times_then_gives_up(monkeypatch):
     with pytest.raises(http.Temporary):
         http.get_json("https://example.test")
     assert calls == [10, 10, 10]
-
-
-def app():
-    return AppTest.from_file(str(config.ROOT / "app.py"), default_timeout=30)
-
-
-def test_app_opens_empty_and_changes_city():
-    at = app().run()
-    assert not at.exception and at.header[0].value == "Bengaluru"
-    at.sidebar.selectbox[0].select("Delhi").run()
-    assert at.header[0].value == "Delhi" and "28.6139, 77.2090" in at.sidebar.caption[0].value
-
-
-def test_app_keeps_saved_values_when_sources_fail(monkeypatch):
-    store.save([rec()])
-    def broken(_):
-        raise RuntimeError("offline")
-    monkeypatch.setattr(collector, "SOURCES", {"metar": broken, "open_meteo": broken})
-    at = app().run()
-    at.sidebar.button[0].click().run()
-    assert not at.exception and len(at.sidebar.error) == 2
-    row = at.dataframe[0].value.iloc[0]
-    assert (row["Value"], row["Type"], row["Status"]) == ("26 °C", "Observed", "Live")

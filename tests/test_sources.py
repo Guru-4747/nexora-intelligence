@@ -55,7 +55,7 @@ def test_open_meteo_now_is_never_called_observed(cities, now):
     recs = open_meteo.parse([place(now, 20 + i) for i in range(6)], cities, now)
     assert {r.data_type for r in recs} == {DataType.MODEL_ESTIMATE, DataType.FORECAST}
     fc = [r for r in recs if r.data_type == DataType.FORECAST]
-    assert len(fc) == 6 * 48 * 4 and all(r.observed_at > now for r in fc)
+    assert len(fc) == 6 * 72 * 4 and all(r.observed_at > now for r in fc)
     est = [r for r in recs if r.data_type == DataType.MODEL_ESTIMATE and r.metric == "temperature"]
     assert [r.value for r in est] == [20, 21, 22, 23, 24, 25]   # city order kept
 

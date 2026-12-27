@@ -50,9 +50,9 @@ def parse(payload: list, cities, now: datetime) -> list:
     return records
 
 
-def fetch(cities) -> list:
-    # Three hours each time, so one late or missed run leaves no gap.
-    payload = get_json(URL, {"ids": ",".join(c.airport for c in cities), "format": "json", "hours": 3})
+def fetch(cities, hours: int = 3) -> list:
+    # Three hours by default, so one late or missed run leaves no gap.
+    payload = get_json(URL, {"ids": ",".join(c.airport for c in cities), "format": "json", "hours": hours})
     records = parse(payload, cities, datetime.now(timezone.utc))
     if not records:
         raise RuntimeError("METAR returned no usable reports")

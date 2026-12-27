@@ -9,7 +9,7 @@ from nexora.schema import DataType
 from nexora.sources import add
 
 URL = "https://api.open-meteo.com/v1/forecast"
-HOURS_AHEAD = 48
+HOURS_AHEAD = 72
 NOTE = "Model value for the city centre, not a measurement"
 
 # Open-Meteo name: (our metric, our unit, unit Open-Meteo should report)

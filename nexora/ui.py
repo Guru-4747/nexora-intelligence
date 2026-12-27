@@ -1,0 +1,92 @@
+"""Words, cards and helpers shared by the pages."""
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import streamlit as st
+
+from nexora.config import City, load_cities
+from nexora.freshness import age_text, badge
+
+SOURCE = {"metar": "Airport METAR", "open_meteo": "Open-Meteo", "openaq": "OpenAQ",
+          "history": "The saved history on GitHub"}
+TYPE = {"observed": "Observed", "model_estimate": "Model estimate", "forecast": "Forecast"}
+METRIC = {
+    "temperature": "Temperature", "dew_point": "Dew point", "humidity": "Humidity",
+    "wind_speed": "Wind speed", "pressure": "Pressure", "rain_reported": "Rain falling",
+    "precipitation_15min": "Rain in last 15 min", "precipitation_1h": "Rain in 1 hour",
+    "pm25": "PM2.5", "pm10": "PM10", "no2": "NO2"}
+STATUS_COLOR = {"Live": "green", "Delayed": "orange", "Stale": "gray", "Unavailable": "gray"}
+TYPE_COLOR = {"observed": "blue", "model_estimate": "violet", "forecast": "violet"}
+
+
+def current_city() -> City:
+    cities = {c.name: c for c in load_cities()}
+    return cities.get(st.session_state.get("city"), load_cities()[0])
+
+
+def is_dark() -> bool:
+    return getattr(st.context.theme, "type", None) == "dark"
+
+
+def value_text(metric: str, value: float, unit: str) -> str:
+    if metric == "rain_reported":
+        return "Yes" if value else "No"
+    return f"{value:g} {unit}"
+
+
+def clock(when, city: City) -> str:
+    local = when.astimezone(ZoneInfo(city.timezone))
+    today = pd.Timestamp.now(ZoneInfo(city.timezone)).date()
+    return local.strftime("%H:%M") if local.date() == today else local.strftime("%d %b, %H:%M")
+
+
+def card(column, title: str, value: str, status: str, data_type: str = "", note: str = "") -> None:
+    with column.container(border=True, height="stretch"):
+        st.metric(title, value)
+        tags = f":{STATUS_COLOR[status]}-badge[{status}]"
+        if data_type:
+            tags += f" :{TYPE_COLOR[data_type]}-badge[{TYPE[data_type]}]"
+        st.markdown(tags)
+        st.caption(note)
+
+
+def reading_card(column, df: pd.DataFrame, source: str, metric: str, city: City) -> None:
+    rows = df[(df["source"] == source) & (df["metric"] == metric)]
+    if rows.empty:
+        card(column, METRIC[metric], "No data", "Unavailable", note=f"{SOURCE[source]} has not reported")
+        return
+    r = rows.iloc[-1]
+    value = round(r["value"]) if metric in ("humidity", "wind_speed") else r["value"]
+    card(column, METRIC[metric], value_text(metric, value, r["unit"]),
+         badge(source, r["observed_at"]), r["data_type"],
+         f"{r['location_name']}  \n{SOURCE[source]}, {clock(r['observed_at'], city)} ({age_text(r['observed_at'])})")
+
+
+def usable_stations(df: pd.DataFrame, metric: str) -> pd.DataFrame:
+    """Station readings from the last 24 hours that passed the checks."""
+    cutoff = pd.Timestamp.now("UTC") - pd.Timedelta(hours=24)
+    return df[(df["source"] == "openaq") & (df["metric"] == metric)
+              & (df["quality_flag"] == "ok") & (df["observed_at"] > cutoff)]
+
+
+def station_card(column, df: pd.DataFrame, metric: str, city: City) -> None:
+    rows = usable_stations(df, metric)
+    if rows.empty:
+        card(column, METRIC[metric], "No data", "Unavailable",
+             note=f"No station within {city.search_radius_km:g} km reported in 24 hours")
+        return
+    unit = rows["unit"].mode()[0]
+    rows = rows[rows["unit"] == unit]
+    typical = rows["observed_at"].sort_values().iloc[(len(rows) - 1) // 2]
+    n = len(rows)
+    spread = (f"Middle of {n} stations, {rows['value'].min():.0f} to {rows['value'].max():.0f}"
+              if n > 1 else rows.iloc[0]["location_name"])
+    card(column, METRIC[metric], f"{rows['value'].median():.0f} {unit}", badge("openaq", typical),
+         "observed", f"{spread}  \nOpenAQ, {'typically ' if n > 1 else ''}"
+                     f"{clock(typical, city)} ({age_text(typical)})")
+
+
+def warn_if_down(down: list[str]) -> None:
+    if down:
+        names = " and ".join(SOURCE[d] for d in down)
+        st.warning(f"{names} did not answer. Showing the last saved values with their real age.")
