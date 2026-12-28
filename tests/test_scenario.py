@@ -169,7 +169,7 @@ def test_map_page_is_safe_and_complete():
     city = load_cities()[0]
     bad = [maps.point(12.9, 77.6, "</script><b>x", "", [], maps.pm_look(40))]
     page = maps.html(city, points=bad, shown=flood.areas(city.id)["score"], pins=maps.top_areas(city.id))
-    assert page.count("</script>") == 2 and "__" not in page.replace("__proto__", "")
+    assert page.count("</script>") == 1 and "__" not in page.replace("__proto__", "")
     data = json.loads(page.split("const D = ", 1)[1].split(", $ = id =>", 1)[0])
     assert len(data["areas"]) == len(flood.areas(city.id)) and len(data["pins"]) == 10 and data["marks"]
 

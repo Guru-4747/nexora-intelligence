@@ -1,4 +1,6 @@
 """Try every live source and page for real: python scripts/live_check.py"""
+import base64
+import hashlib
 import sys
 from pathlib import Path
 
@@ -87,9 +89,16 @@ for city in load_cities():
           + f" {[w.value[:140] for w in at.warning]}")
     if at.exception or not at.metric:
         problems.append(f"roads page for {city.name}: {[e.value for e in at.exception]} {[w.value for w in at.warning]}")
-for style in (maps.STYLE, f"https://cdn.jsdelivr.net/npm/maplibre-gl@{maps.VERSION}/dist/maplibre-gl.js"):
-    r = http.session.get(style, timeout=20)
-    if not r.ok:
-        problems.append(f"map style {style}: HTTP {r.status_code}")
+r = http.session.get(maps.STYLE, timeout=20)
+if not r.ok:
+    problems.append(f"map style: HTTP {r.status_code}")
+answers = {}
+for source in maps.SOURCES:
+    r = http.session.get(source + ".js", timeout=20)
+    same = "sha384-" + base64.b64encode(hashlib.sha384(r.content).digest()).decode() == maps.SRI
+    answers[source] = f"HTTP {r.status_code}, {'right' if same else 'wrong'} file"
+print("map library:", answers)
+if not any("right" in a for a in answers.values()):
+    problems.append(f"map library: {answers}")
 print("\n".join(["PROBLEMS", *problems]) if problems else "Everything answered")
 sys.exit(bool(problems))

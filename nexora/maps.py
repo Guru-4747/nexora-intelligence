@@ -14,6 +14,7 @@ from nexora.sources.openaq import distance_km
 
 VERSION = "5.24.2"
 SRI = "sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF"
+SOURCES = [f"https://{host}/maplibre-gl@{VERSION}/dist/maplibre-gl" for host in ("cdn.jsdelivr.net/npm", "unpkg.com")]
 STYLE = "https://tiles.openfreemap.org/styles/liberty"
 RAMP = ["#b6d5f8", "#84b9f3", "#519ced", "#2370cd", "#1757ac", "#0e3d7e"]
 # The colours India's AQI is usually shown in. The number is always on the dot too.
@@ -150,7 +151,7 @@ def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, pla
     # Names come from public sources, so nothing in them may end the script early.
     text = text.replace("<", "\\u003c").replace("\u2028", " ").replace("\u2029", " ")
     page = (ROOT / "nexora/map.html").read_text(encoding="utf-8")
-    return page.replace("__VERSION__", VERSION).replace("__SRI__", SRI).replace("__DATA__", text)
+    return page.replace("__SOURCES__", json.dumps(SOURCES)).replace("__SRI__", SRI).replace("__DATA__", text)
 
 
 def show(city, height: int = 600, **kw) -> None:

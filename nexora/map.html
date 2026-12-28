@@ -1,5 +1,4 @@
 <!-- The one map every page uses. nexora/maps.py puts the data in place of __DATA__. -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@__VERSION__/dist/maplibre-gl.css">
 <style>
   * { box-sizing: border-box }
   html, body { margin: 0; height: 100%; font: 14px/1.4 "Source Sans Pro", system-ui, sans-serif; color: #191919 }
@@ -50,12 +49,21 @@
   <div id="key" class="panel"></div>
   <div id="fail">The map could not load. Check the internet connection and reload the page.</div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@__VERSION__/dist/maplibre-gl.js" integrity="__SRI__" crossorigin="anonymous"></script>
 <script>
 const D = __DATA__, $ = id => document.getElementById(id)
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
 const fail = () => { $("fail").style.display = "flex" }
-if (!window.maplibregl) fail(); else try { start() } catch (e) { console.error(e); fail() }
+// The map library comes from the first server that answers. The fingerprint makes sure it is the same file.
+const LIBRARY = __SOURCES__
+function get(tag, set, use, i = 0) {
+  if (i >= LIBRARY.length) return tag === "script" ? fail() : undefined
+  const e = document.createElement(tag); set(e, LIBRARY[i])
+  e.onload = use; e.onerror = () => { e.remove(); get(tag, set, use, i + 1) }
+  document.head.prepend(e)
+}
+get("link", (e, u) => { e.rel = "stylesheet"; e.href = u + ".css" })
+get("script", (e, u) => { e.integrity = "__SRI__"; e.crossOrigin = "anonymous"; e.src = u + ".js" },
+  () => { try { start() } catch (e) { console.error(e); fail() } })
 
 function start() {
   const store = "nexora-view:" + D.id
