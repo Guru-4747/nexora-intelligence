@@ -18,7 +18,7 @@ jobs:
       - run: pip install -r requirements.txt playwright && playwright install --with-deps chromium && sudo apt-get install -y -qq ffmpeg xvfb fonts-dejavu-core
       - run: |
           Xvfb :99 -screen 0 1920x1080x24 &
-          streamlit run app.py --server.headless true --client.toolbarMode viewer > app.log 2>&1 &
+          streamlit run app.py --server.headless true > app.log 2>&1 &
           sleep 8
           DISPLAY=:99 python scripts/demo.py "$RUNNER_TEMP/demo"
       - name: Publish as the demo branch (one commit, replaced each time)

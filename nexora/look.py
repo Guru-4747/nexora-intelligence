@@ -33,8 +33,10 @@ def css() -> str:
     return tones + art + """
 :root{--line:#1d3766;--glow:0 0 0 1px #2f7bff40,0 0 22px #1f6fff2e;--soft:#9db7e2}
 .stApp{background:radial-gradient(1100px 600px at 75% -10%,#0b2a66 0%,transparent 60%),radial-gradient(900px 500px at 10% 110%,#0a2355 0%,transparent 60%),#030b1e}
-[data-testid=stHeader]{background:transparent}
-[data-testid=stMainBlockContainer]{padding:1.1rem 1.6rem 2rem;max-width:1680px}
+/* Streamlit's own header is see-through and lies over our bar, so clicks must pass through it, except on its buttons. */
+[data-testid=stHeader],[data-testid=stHeader] *{background:transparent;pointer-events:none}
+[data-testid=stHeader] button,[data-testid=stHeader] button *,[data-testid=stHeader] a{pointer-events:auto}
+[data-testid=stMainBlockContainer]{padding:2.9rem 1.6rem 2rem;max-width:1680px}
 h1{font-size:1.65rem!important;padding:.1rem 0 .55rem!important}
 h2{font-size:1.3rem!important}
 h3{font-size:1.08rem!important;padding:.35rem 0 .2rem!important}
@@ -115,7 +117,7 @@ h5 small,h5 small *,h5 [data-heading-text]>span:not([role=img]),h5 [data-heading
 .nx-flow div{position:relative;border:1px solid var(--c,#2a57a6);border-radius:.9rem;background:#081a3c;padding:.75rem .85rem;color:#dfeaff;font-size:.86rem;line-height:1.4}
 .nx-flow div b{display:block;color:#fff;font-size:.96rem;margin-bottom:.25rem}
 .nx-flow div:not(:last-child)::after{content:"→";position:absolute;right:-1.35rem;top:50%;translate:0 -50%;color:#5aa2ff;font-size:1.2rem}
-@media (max-width:640px){.nx-when{display:none}.st-key-topbar{gap:.6rem}.st-key-topbar>*{flex-grow:1}.nx-pill{width:100%;justify-content:center}}
+@media (max-width:640px){.nx-when{display:none}.st-key-topbar{gap:.6rem}.st-key-topbar>*{flex-grow:1}.st-key-topbar>*:has(.nx-pills){flex-basis:100%}.nx-pill{width:100%;justify-content:center}}
 @media (max-width:900px){.nx-flow{grid-template-columns:1fr}.nx-flow div:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-1.55rem;translate:50% 0}[data-testid=stMainBlockContainer]{padding:3.2rem .9rem 2rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 """
