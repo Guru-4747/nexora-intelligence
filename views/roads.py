@@ -2,7 +2,9 @@
 import pandas as pd
 import streamlit as st
 
-from nexora import flood, maps, places, roads, typed, ui
+from datetime import datetime, timezone
+
+from nexora import flood, maps, places, roads, traffic, typed, ui
 from nexora.config import load_cities
 
 START = {"bengaluru": ("Outer Ring Road", "Bellandur"), "chennai": ("Anna Salai", "Thousand Lights"),
@@ -10,7 +12,7 @@ START = {"bengaluru": ("Outer Ring Road", "Bellandur"), "chennai": ("Anna Salai"
          "delhi": ("Mathura Road", "Ashram"), "hyderabad": ("Sardar Patel Road", "Begumpet")}
 USUAL, DETOUR, SHUT = "#00785f", "#f0700a", "#191919"
 SIMULATED = ":orange-badge[Simulated]"
-ROUTE, CLOSE = "A route", "A closed road"
+ROUTE, CLOSE, SPEEDS = "A route", "A closed road", "Live speeds"
 TRIP = {"bengaluru": ("Koramangala", "Whitefield"), "chennai": ("T Nagar", "Velachery"), "salem": ("Salem Junction", "Ammapet"),
         "mumbai": ("Bandra", "Worli"), "delhi": ("Connaught Place", "Hauz Khas"), "hyderabad": ("Hitec City", "Begumpet")}
 OTHER = "#7a5bc7"
@@ -61,7 +63,52 @@ if state.get("roads-said"):
 for key, value in ((f"roads-road-{city.id}", road), (f"roads-place-{city.id}", near), (f"roads-from-{city.id}", first),
                    (f"roads-to-{city.id}", last), ("roads-length", 1000), ("roads-all", False), ("roads-mode", ROUTE)):
     state.setdefault(key, value)
-mode = st.radio("Show", (ROUTE, CLOSE), horizontal=True, key="roads-mode")
+mode = st.radio("Show", (ROUTE, CLOSE, *((SPEEDS,) if traffic.key() else ())), horizontal=True, key="roads-mode")
+
+
+def live_speeds() -> None:
+    """TomTom speeds for ten roads. Nothing is kept: the next press asks again."""
+    st.write("Speed right now against the speed on an empty road, at one point on each of ten major roads.")
+    pressed = st.button("Get speeds now", type="primary", key="roads-speeds")
+    st.caption(f"This uses about 10 of TomTom's 20,000 free requests a month. Used from this computer this month: {traffic.used():,}.")
+    if not pressed:
+        return
+    try:
+        with st.spinner("Asking TomTom"):
+            found, credit = traffic.speeds(city), traffic.credit()
+    except traffic.TrafficError as e:
+        st.error(str(e))
+        return
+    if not found:
+        st.info("TomTom has no speeds for these roads right now.")
+        return
+    asked, slow = ui.clock(pd.Timestamp(datetime.now(timezone.utc)), city), sorted(found, key=lambda s: s.share)
+    a, b, c = st.columns(3)
+    for column, name, value, note in (
+            (a, "Average of normal speed", f"{sum(s.share for s in found) / len(found):.0%}", f"{len(found)} roads, asked at {asked}"),
+            (b, "Slowest road", f"{slow[0].now:.0f} km/h", f"{slow[0].road}, normally {slow[0].usual:.0f} km/h"),
+            (c, "Roads below half speed", f"{sum(s.share < 0.5 for s in found)} of {len(found)}", "Or closed")):
+        with column.container(border=True, height="stretch"):
+            st.metric(name, value)
+            st.markdown(":blue-badge[Observed]")
+            st.caption(note)
+    maps.show(city, key="speeds", height=640, points=[
+        maps.point(s.lat, s.lon, s.road, "TomTom live speed",
+                   [f"Now: {s.now:.0f} km/h", f"Empty road: {s.usual:.0f} km/h", traffic.level(s)[0]],
+                   dict(zip(("text", "color", "ink"), ("✕" if s.closed else f"{s.now:.0f}", *traffic.level(s)[1:])))) for s in found],
+        lines=[{"path": s.path, "color": traffic.level(s)[1], "width": 7} for s in found if len(s.path) > 1],
+        legend=[("#009a50", "80% of normal or more"), ("#ff9900", "50 to 79%"), ("#b3261e", "Below 50%"), ("#191919", "Closed")])
+    st.dataframe(pd.DataFrame([{"Road": s.road, "Now": f"{s.now:.0f} km/h", "Empty road": f"{s.usual:.0f} km/h", "Of normal": s.share,
+                                "Traffic": traffic.level(s)[0], "Confidence": s.confidence} for s in slow]),
+                 hide_index=True, width="stretch", column_config={"Of normal": st.column_config.NumberColumn(format="percent"),
+                                                                  "Confidence": st.column_config.NumberColumn(format="percent")})
+    st.caption(f"{credit}. Traffic data from TomTom, asked at {asked}. One point stands for each road, so other parts can differ. "
+               "This is not a prediction, and the routes on this page do not use it. " + maps.HELP)
+
+
+if mode == SPEEDS:
+    live_speeds()
+    st.stop()
 known = places.known(city.id)
 if mode == CLOSE:
     a, b, c = st.columns(3)

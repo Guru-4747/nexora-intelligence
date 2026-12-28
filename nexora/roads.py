@@ -63,7 +63,8 @@ class Network:
         total = np.cumsum(z["step"].astype(np.int64), axis=0)
         start = np.repeat(total[self.first[:-1]] - z["origin"], z["size"], axis=0)
         self.point = ((total - start) / 1e5).astype(np.float64)
-        slow = np.where(z["link"], 0.7, 1.0)
+        self.link = z["link"]
+        slow = np.where(self.link, 0.7, 1.0)
         self.seconds = self.metres / (SPEED[self.kind] * slow) + 4   # 4 s for the junction at the end
         both = np.flatnonzero(~self.oneway)
         n = len(self.a)
