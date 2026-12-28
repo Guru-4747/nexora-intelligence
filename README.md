@@ -16,8 +16,9 @@ Every value shows its source, its age, and whether it was measured or modelled.
 | 3. First ML model, and search for a place | Done |
 | 4. Air quality: AQI and PM2.5 forecast | Done |
 | 5. Flood susceptibility map | Done |
-| 6. Scenario Lab | Next |
-| 7 to 9 | Planned |
+| 6. Scenario Lab | Done |
+| 7. Roads and live traffic | Next |
+| 8 to 9 | Planned |
 
 Every step is in the [build plan](docs/PLAN.md).
 
@@ -28,6 +29,7 @@ Every step is in the [build plan](docs/PLAN.md).
 - **Air quality:** India's AQI from 24-hour averages, PM2.5 hour by hour, a forecast for every city with stations, and unusual readings
 - **Weather:** seven days of measured temperature and up to three days of forecast
 - **Flood map:** areas of every city ranked by how easily water could collect, with reasons. Bengaluru's is checked against reported points; the others are experimental
+- **Scenario Lab:** change the rain, heat, pollution or wind and compare the result with today, for the city or one place. Everything is marked Simulated
 - **ML forecast:** the next 24 hours at each airport, corrected by a model, with its live and long-term accuracy
 
 If a source is down, the app says so and shows the last saved values with their real age.

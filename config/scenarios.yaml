@@ -1,0 +1,89 @@
+# Scenario Lab. Each scenario: slider limits, what it needs, how it is worked out,
+# how far to trust it, and published advice in our own words.
+rain:
+  title: Heavy rain
+  readiness: Rule-based estimate
+  needs: [Flood map, Open-Meteo rain forecast]
+  formula: "Rain in 24 hours = forecast × (1 + change) in the chosen hours + extra rain. Score = terrain score × rain ÷ 64.5 mm, at most the terrain score."
+  sliders:
+    percent: {min: -100, max: 200, step: 10, start: 50}
+    extra_mm: {min: 0, max: 150, step: 5, start: 40}
+    hours: [6, 12, 24]
+  advice:
+    Before:
+      - Keep litter and plastic out of drains.
+      - Follow local weather forecasts and official messages.
+      - Pack a torch, drinking water, dry clothes and important papers. Move valuables higher up.
+    During:
+      - If officials say to move, go to a safe place.
+      - Don't walk, swim or drive through flowing or flooded water.
+      - Switch off electricity and gas at the mains if water may come in. Stay away from power lines and open wires.
+    After:
+      - Watch where you step. Mud can hide sharp objects and make floors slippery.
+      - Don't switch the power back on until a qualified person has checked it.
+      - Don't eat food that touched flood water.
+  sources:
+    - {name: "Karaikal district, Government of Puducherry: urban floods", url: "https://karaikal.gov.in/?p=29340"}
+heat:
+  title: Hotter days
+  readiness: Published formula
+  needs: [Open-Meteo temperature and humidity forecast]
+  formula: "Heat index from the US National Weather Service formula. The amount of moisture in the air is kept the same, so relative humidity falls as the air warms."
+  sliders:
+    degrees: {min: 0.0, max: 8.0, step: 0.5, start: 3.0}
+    days: [1, 2, 3]
+  advice:
+    Before:
+      - Follow local forecasts from the India Meteorological Department.
+      - Plan outdoor work and exercise for the morning or evening.
+      - Close windows and curtains by day, and open them at night.
+    During:
+      - Drink water often, even when you are not thirsty.
+      - Stay out of the sun, especially from 12 noon to 3 pm.
+      - Wear light, loose cotton and cover your head.
+      - Never leave children or pets in a parked vehicle.
+    Looking after others:
+      - Check every day on older or ill people who live alone.
+      - Take extra care of babies, young children, pregnant women and people with heart disease or high blood pressure.
+  sources:
+    - {name: "Ministry of Health, NCDC: extreme heat advisory", url: "https://ncdc.mohfw.gov.in/uploads/pdf/5.%20Public%20Health%20Advisory_Extreme%20HeatHeatwave.pdf"}
+    - {name: "US National Weather Service: heat index formula", url: "https://www.wpc.ncep.noaa.gov/html/heatindex_equation.shtml"}
+    - {name: "US National Weather Service: heat index levels", url: "https://www.weather.gov/ama/heatindex"}
+pollution:
+  title: More pollution
+  readiness: Official AQI rule
+  needs: [24-hour averages from OpenAQ stations]
+  formula: "PM2.5 × (1 + change). PM2.5 is part of PM10, so PM10 rises or falls by the same amount in µg/m³. India's AQI rule is then applied again. NO2 stays the same."
+  sliders:
+    percent: {min: -50, max: 200, step: 5, start: 25}
+  advice: &air
+    Before:
+      - Check the daily AQI and plan time outdoors around it.
+      - Don't burn wood, leaves, crop waste or rubbish, and don't burn firecrackers.
+    On bad days:
+      - Stay away from heavy traffic, construction sites and factories.
+      - Don't exercise outdoors in the morning or late evening on poor to severe days.
+      - If you wear a mask, use a well-fitting N95 or N99. Cloth and paper masks don't work well.
+      - Older people, children under 5, pregnant women and people with lung or heart disease should take extra care.
+    If you feel unwell:
+      - See a doctor promptly for breathlessness, chest pain, dizziness, a cough or red, watery eyes.
+      - Keep prescribed medicines close and follow your doctor's advice.
+  sources: &air_sources
+    - {name: "Ministry of Health, NCDC: advisory on air pollution and health", url: "https://ncdc.mohfw.gov.in/wp-content/uploads/2024/05/1-ADVISORY-ON-AIR-POLLUTION-AND-HEALTH.pdf"}
+wind:
+  title: Wind, rain and PM2.5
+  readiness: Machine-learning model
+  needs: [Recent OpenAQ PM2.5 readings, Open-Meteo forecast, "The city's PM2.5 model"]
+  formula: "The city's PM2.5 model is run twice: with the real forecast, and with your wind and rain in every hour from now on."
+  sliders:
+    wind_percent: {min: -80, max: 100, step: 10, start: -50}
+    rain_mm: {min: 0, max: 60, step: 5, start: 0}
+  # 1st to 99th percentile of 24-hour weather in the data each model learned from (Feb 2025 to Dec 2026)
+  learned:
+    delhi: {rain_mm: 36, wind: [2.2, 11.8]}
+    mumbai: {rain_mm: 91, wind: [4.4, 28.9]}
+    bengaluru: {rain_mm: 20, wind: [4.1, 20.4]}
+    hyderabad: {rain_mm: 21, wind: [3.3, 18.9]}
+    chennai: {rain_mm: 31, wind: [4.4, 18.3]}
+  advice: *air
+  sources: *air_sources

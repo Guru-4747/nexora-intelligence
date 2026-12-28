@@ -55,13 +55,17 @@ def forecast(hours: pd.DataFrame, weather: pd.DataFrame, now: pd.Timestamp, city
     return df
 
 
+def weather(city) -> tuple[pd.DataFrame | None, bool]:
+    return live.cached(f"air-weather:{city.id}", timedelta(minutes=60), lambda: _weather(city))
+
+
 def outlook(city, hours: pd.DataFrame) -> tuple[pd.DataFrame, bool]:
     if info(city.id) is None:
         return pd.DataFrame(), False
-    weather, down = live.cached(f"air-weather:{city.id}", timedelta(minutes=60), lambda: _weather(city))
-    if weather is None:
+    table, down = weather(city)
+    if table is None:
         return pd.DataFrame(), down
-    return forecast(hours, weather, pd.Timestamp.now("UTC"), city.id), down
+    return forecast(hours, table, pd.Timestamp.now("UTC"), city.id), down
 
 
 def unusual(hours: pd.DataFrame, last: int = 6) -> pd.DataFrame:

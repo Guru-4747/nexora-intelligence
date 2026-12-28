@@ -71,6 +71,15 @@ for city in load_cities():
           f"{[w.value[:90] for w in at.warning]}")
     if at.exception:
         problems.append(f"air page for {city.name}: {[e.value for e in at.exception]}")
+    for kind in ("rain", "heat", "pollution", "wind"):
+        at = AppTest.from_file(str(ROOT / "views/scenario.py"), default_timeout=90)
+        at.session_state["city"] = city.name
+        at.run()
+        at.radio[0].set_value(kind).run()
+        print(f"{'':10} lab {kind}: " + ("; ".join(f"{m.label} {m.value}" for m in at.metric)
+                                         or str([i.value[:110] for i in at.info])))
+        if at.exception or not (at.metric or at.info):
+            problems.append(f"scenario {kind} for {city.name}: {[e.value for e in at.exception]}")
 for style in ("positron", "dark-matter"):
     r = http.session.get(f"https://basemaps.cartocdn.com/gl/{style}-gl-style/style.json", timeout=10)
     if not r.ok:

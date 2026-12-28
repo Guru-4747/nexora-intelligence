@@ -117,13 +117,14 @@ Rainfall comes from a coarse model, so it is nearly uniform across a city. Diffe
 
 This is the main differentiator. Build the calculations with sliders first; typed prompts come in Phase 8.
 
-- [ ] Define each scenario in `scenarios.yaml`: inputs, limits, data needed, formula, readiness label
-- [ ] Rainfall: user sets % increase and hours, starting from the live forecast. Recalculate every cell’s score
-- [ ] Heatwave: user adds degrees and days. Recalculate the heat index from temperature and humidity
-- [ ] Air episode: user sets % PM2.5 increase. Show the change in AQI category at each station
-- [ ] Show baseline and scenario maps side by side, with the number of cells that changed band
-- [ ] Show prevention, impact and recovery advice as written checklists with sources. Never invent a “reduces risk by X%” figure
-- [ ] Label every output Simulated, and show “Unavailable” with the missing data when a scenario cannot run
+- [x] Define each scenario in `scenarios.yaml`: inputs, limits, data needed, formula, readiness label
+- [x] Rainfall: user sets % increase and hours, starting from the live forecast. Recalculate every cell’s score
+- [x] Heatwave: user adds degrees and days. Recalculate the heat index from temperature and humidity
+- [x] Air episode: user sets % PM2.5 increase. Show the change in AQI category at each station
+- [x] Show baseline and scenario maps side by side, with the number of cells that changed band. Air and heat use tables and charts instead of maps
+- [x] Show prevention, impact and recovery advice as written checklists with sources. Never invent a “reduces risk by X%” figure
+- [x] Added: a wind and rain scenario that runs each city's PM2.5 model twice, with a warning outside the weather it learned from
+- [x] Label every output Simulated, and show “Unavailable” with the missing data when a scenario cannot run
 
 **Done when:** the same inputs always give the same result, and a 0% change returns exactly the baseline.
 

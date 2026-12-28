@@ -11,13 +11,15 @@ page = st.navigation([
     st.Page("views/air.py", title="Air quality", icon=":material/air:"),
     st.Page("views/weather.py", title="Weather", icon=":material/partly_cloudy_day:"),
     st.Page("views/flood.py", title="Flood map", icon=":material/water_drop:"),
+    st.Page("views/scenario.py", title="Scenario Lab", icon=":material/tune:"),
     st.Page("views/model.py", title="ML forecast", icon=":material/model_training:"),
 ])
 st.sidebar.selectbox("City", [c.name for c in load_cities()], key="city")
 st.sidebar.caption(
     "**Observed**: measured by an instrument  \n"
     "**Model estimate**: a weather model's value for now  \n"
-    "**Forecast**: a model's value for later")
+    "**Forecast**: a model's value for later  \n"
+    "**Simulated**: a what-if you chose, not a prediction")
 st.sidebar.caption(
     "**Live, Delayed, Stale**: how old the reading is, compared with how often its source reports")
 

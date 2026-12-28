@@ -139,13 +139,14 @@ def station_map(df: pd.DataFrame, pm25: pd.DataFrame, city, dark: bool, describe
     return fig
 
 
-def flood_map(df: pd.DataFrame, shapes: dict, points, city, dark: bool, flood, listed_by: str = "") -> go.Figure:
+def flood_map(df: pd.DataFrame, shapes: dict, points, city, dark: bool, flood, listed_by: str = "",
+              rain_label: str = "With the rain forecast") -> go.Figure:
     """Areas coloured by the column shown, with reasons on hover."""
     ink, text = INK[dark], []
     for r in df.itertuples():
         why = "".join(f"<br>• {w}" for w in flood.reasons(r))
         listed = f"<br>{listed_by} listed {r.reported} flood point{'s' if r.reported > 1 else ''} here" if r.reported else ""
-        rain = "" if r.shown == r.score else f"<br>With the rain forecast: {r.shown}"
+        rain = "" if r.shown == r.score else f"<br>{rain_label}: {r.shown}"
         text.append(f"<b>Terrain score {r.score}</b> ({flood.band(r.score).lower()}){rain}{why}{listed}")
     fig = go.Figure(go.Choroplethmap(
         geojson=shapes, locations=df["cell"], z=df["shown"], zmin=0, zmax=100, text=text,
@@ -160,4 +161,15 @@ def flood_map(df: pd.DataFrame, shapes: dict, points, city, dark: bool, flood, l
     fig.update_layout(height=560, margin=dict(l=0, r=0, t=0, b=0), clickmode="event+select",
                       map=dict(style="carto-darkmatter" if dark else "carto-positron", zoom=9.7,
                                center=dict(lat=float(df["lat"].mean()), lon=float(df["lon"].mean()))))
+    return fig
+
+
+def before_after(before: pd.Series, after: pd.Series, city, dark: bool, unit: str) -> go.Figure:
+    ink, fig = INK[dark], go.Figure()
+    for s, name, color, dash in ((before, "Today's forecast", ink["measured"], None),
+                                 (after, "Simulated", ink["forecast"], "dash")):
+        fig.add_scatter(x=_local(s.index.to_series(), city.timezone), y=s, mode="lines", name=name,
+                        line=dict(color=color, width=2, dash=dash), hovertemplate=f"%{{y:.0f}} {unit}")
+    fig = _layout(fig, unit, 320)
+    fig.update_xaxes(tickformat="%H:%M<br>%d %b", dtick=None, nticks=8)
     return fig
