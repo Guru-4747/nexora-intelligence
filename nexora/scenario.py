@@ -23,11 +23,11 @@ def settings() -> dict:
     return yaml.safe_load((ROOT / "config/scenarios.yaml").read_text())
 
 
-def rain_total(hourly: pd.Series, now: pd.Timestamp, percent: float, extra_mm: float, hours: int) -> float:
-    """Rain in the next 24 hours after changing the first `hours` of it. hourly: mm by time."""
+def rain_hours(hourly: pd.Series, now: pd.Timestamp, percent: float, extra_mm: float, hours: int) -> pd.Series:
+    """Rain by the hour for 24 hours, after changing the first `hours` of it. hourly: mm by time."""
     day = hourly[(hourly.index > now) & (hourly.index <= now + pd.Timedelta(hours=24))]
     first = day.index <= now + pd.Timedelta(hours=hours)
-    return float((day * np.where(first, 1 + percent / 100, 1.0)).sum() + extra_mm)
+    return day * np.where(first, 1 + percent / 100, 1.0) + np.where(first, extra_mm / max(first.sum(), 1), 0.0)
 
 
 def bands(score: pd.Series) -> pd.Series:

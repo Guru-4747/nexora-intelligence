@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
 
-from nexora import flood
+from nexora import flood, maps
 from nexora.config import City, load_cities
 from nexora.freshness import age_text, badge
 
@@ -107,3 +107,35 @@ def flood_card(row, title: str, city: City) -> None:
         if row.reported:
             st.write(f"{meta['list']['by']} listed {row.reported} flood point{'s' if row.reported > 1 else ''} here in "
                      f"{meta['list']['year']}" + (f", {row.severe} of them severe." if row.severe else "."))
+
+
+def airport_point(df: pd.DataFrame, city: City) -> list[dict]:
+    a = df[(df["source"] == "metar") & (df["metric"] == "temperature")]
+    if a.empty:
+        return []
+    r = a.iloc[-1]
+    return [maps.point(r["latitude"], r["longitude"], r["location_name"], "Airport weather station",
+                       [f"Temperature: {r['value']:g} °C", f"{clock(r['observed_at'], city)} ({age_text(r['observed_at'])})"],
+                       {"text": f"{r['value']:.0f}°", "color": "#f47230", "ink": "#191919"})]
+
+
+def pm_points(stations: pd.DataFrame, city: City) -> list[dict]:
+    return [maps.point(r.latitude, r.longitude, r.location_name, "Air-quality station",
+                       [f"PM2.5: {r.value:g} {r.unit}", f"{clock(r.observed_at, city)} ({age_text(r.observed_at)})"],
+                       maps.pm_look(r.value)) for r in stations.itertuples()]
+
+
+PM_LEGEND = [(maps.RAMP[0], "PM2.5 up to 30"), (maps.RAMP[2], "61 to 90"), (maps.RAMP[5], "Over 250"), ("#f47230", "Airport weather")]
+AQI_LEGEND = [(c, name) for name, c in maps.AQI_COLORS.items()]
+
+
+def area_table(top: pd.DataFrame, city: City, before: pd.Series | None = None, after: pd.Series | None = None) -> pd.DataFrame:
+    """Named areas with their score, the reasons and what is inside them. before and after: scores by cell."""
+    rows = []
+    for i, r in enumerate(top.itertuples(index=False), 1):
+        p = maps.places(city.id)["areas"][r.cell]
+        scores = {"Score": r.score} if before is None else {"Today": before[r.cell], "Your scenario": after[r.cell]}
+        rows.append({"No.": i, "Place": r.name, **scores, "Why": "; ".join(flood.reasons(r)), "Listed flood points": r.reported,
+                     "Hospitals and clinics": len(p["hospitals"]), "Stations": ", ".join(p["stations"]) or "None",
+                     "Schools": p["schools"], "Underpasses": p["underpasses"]})
+    return pd.DataFrame(rows)

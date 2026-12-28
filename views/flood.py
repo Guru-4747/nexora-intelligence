@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from nexora import charts, flood, live, places, ui
+from nexora import flood, live, maps, places, ui
 from nexora.freshness import age_text
 
 EXAMPLES = {"bengaluru": "Bellandur", "chennai": "Velachery", "salem": "Fairlands",
@@ -59,18 +59,17 @@ if choice == options[1]:
 if choice == options[0]:
     df["shown"] = df["score"]
 
-event = st.plotly_chart(charts.flood_map(df, flood.shapes(city.id), points if show_points else None, city,
-                                         ui.is_dark(), flood, meta["list"].get("by", "")),
-                        width="stretch", config={"scrollZoom": True}, key=f"flood-map-{city.id}",
-                        on_select="rerun", selection_mode="points")
-st.caption(("Lighter" if ui.is_dark() else "Darker") + " blue means a higher score. Point at an area for the reasons, or click it. "
+top = maps.top_areas(city.id)
+maps.show(city, shown=df["shown"], pins=top, listed=points if show_points else None, key="flood", height=660,
+          legend=[*maps.SCORE_LEGEND, *([("#f47230", "Listed flood point")] if show_points else [])])
+st.caption("Darker blue means a higher score. The red numbers mark the ten highest-ranked places. " + maps.HELP + " "
            "0 to 100 is the area's rank in the city, so 90 means it scores higher than 90% of areas. "
            "Scores can't be compared between cities.")
 
-picked = [p.get("location") for p in (event.selection.points if event else []) if p.get("location")]
-picked = df[df["cell"].isin(picked[:1])]
-if len(picked):
-    ui.flood_card(next(picked.itertuples()), "The area you clicked", city)
+st.subheader("The ten highest-ranked places")
+st.dataframe(ui.area_table(top, city), hide_index=True, width="stretch")
+st.caption("Ranked by the land only. Hospitals, stations, schools and underpasses are the ones OpenStreetMap shows inside "
+           "each area, so some may be missing or out of date.")
 
 st.subheader("Check a place")
 with st.form("flood-place", border=False):

@@ -7,7 +7,7 @@ sys.path.insert(0, str(ROOT))
 
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
-from nexora import http, live, places  # noqa: E402
+from nexora import http, live, maps, places  # noqa: E402
 from nexora.config import load_cities  # noqa: E402
 from nexora.ml import predict  # noqa: E402
 
@@ -75,13 +75,13 @@ for city in load_cities():
         at = AppTest.from_file(str(ROOT / "views/scenario.py"), default_timeout=90)
         at.session_state["city"] = city.name
         at.run()
-        at.radio[0].set_value(kind).run()
+        at.radio(key="lab-kind").set_value(kind).run()
         print(f"{'':10} lab {kind}: " + ("; ".join(f"{m.label} {m.value}" for m in at.metric)
                                          or str([i.value[:110] for i in at.info])))
         if at.exception or not (at.metric or at.info):
             problems.append(f"scenario {kind} for {city.name}: {[e.value for e in at.exception]}")
-for style in ("positron", "dark-matter"):
-    r = http.session.get(f"https://basemaps.cartocdn.com/gl/{style}-gl-style/style.json", timeout=10)
+for style in (maps.STYLE, f"https://cdn.jsdelivr.net/npm/maplibre-gl@{maps.VERSION}/dist/maplibre-gl.js"):
+    r = http.session.get(style, timeout=20)
     if not r.ok:
         problems.append(f"map style {style}: HTTP {r.status_code}")
 print("\n".join(["PROBLEMS", *problems]) if problems else "Everything answered")

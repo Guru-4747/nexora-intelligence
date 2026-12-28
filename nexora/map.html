@@ -1,0 +1,264 @@
+<!-- The one map every page uses. nexora/maps.py puts the data in place of __DATA__. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@__VERSION__/dist/maplibre-gl.css">
+<style>
+  * { box-sizing: border-box }
+  html, body { margin: 0; height: 100%; font: 14px/1.4 "Source Sans Pro", system-ui, sans-serif; color: #191919 }
+  #wrap { position: relative; height: 100%; border-radius: 8px; overflow: hidden; background: #e8ecef }
+  #map, #sky { position: absolute; inset: 0; width: 100%; height: 100% }
+  #sky { pointer-events: none; z-index: 1 }
+  .panel { position: absolute; z-index: 2; background: #fff; border-radius: 8px; box-shadow: 0 1px 4px #0005 }
+  #find { top: 10px; left: 10px; width: min(320px, calc(100% - 70px)) }
+  #find form { display: flex }
+  #find input { flex: 1; min-width: 0; border: 0; padding: 10px 12px; font: inherit; background: none; border-radius: 8px }
+  #find button { border: 0; background: none; padding: 0 12px; font: inherit; font-weight: 600; color: #1757ac; cursor: pointer }
+  #hits { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto }
+  #hits li button { width: 100%; text-align: left; padding: 8px 12px; border-top: 1px solid #eee; font-weight: 400; color: #191919 }
+  #hits small, .maplibregl-popup small { color: #555 }
+  #play { left: 10px; right: 10px; bottom: 30px; padding: 8px 12px; display: none; gap: 6px 12px; align-items: center; flex-wrap: wrap }
+  #play button { font: inherit; border: 1px solid #bbb; background: #fff; color: #191919; border-radius: 6px; padding: 4px 10px; cursor: pointer }
+  #play button[aria-pressed=true] { background: #1757ac; border-color: #1757ac; color: #fff }
+  #play input { flex: 1; min-width: 90px }
+  #now { font-weight: 600; min-width: 210px }
+  #key { right: 10px; bottom: 30px; padding: 8px 10px; font-size: 12px; max-width: 190px }
+  body.playing #key { bottom: 86px }
+  #key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; border: 1px solid #0003 }
+  #key div { white-space: nowrap }
+  .dot { min-width: 30px; height: 30px; padding: 0 5px; border-radius: 15px; border: 2px solid #fff; box-shadow: 0 1px 4px #0008;
+         display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; cursor: pointer }
+  .pin { display: flex; align-items: center; gap: 4px; cursor: pointer }
+  .pin b { width: 24px; height: 24px; border-radius: 12px; background: #b3261e; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px #0008;
+           display: flex; align-items: center; justify-content: center; font-size: 12px }
+  .pin span { background: #fff; border-radius: 4px; padding: 1px 5px; font-weight: 600; font-size: 12px; box-shadow: 0 1px 3px #0006; white-space: nowrap }
+  .maplibregl-popup-content { max-height: 260px; overflow: auto; font: 13px/1.45 "Source Sans Pro", system-ui, sans-serif; padding: 12px 26px 12px 14px }
+  .maplibregl-popup-content strong { font-size: 15px }
+  .maplibregl-popup-content p { margin: 2px 0 }
+  #fail { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 20px; text-align: center }
+  @media (max-width: 520px) { #key { display: none } #now { min-width: 0; width: 100% } }
+</style>
+<div id="wrap">
+  <div id="map" role="region" aria-label="Map"></div><canvas id="sky" aria-hidden="true"></canvas>
+  <div id="find" class="panel">
+    <form><input aria-label="Search this map" placeholder="Search shops, streets, landmarks" maxlength="100"><button>Search</button></form>
+    <ul id="hits"></ul>
+  </div>
+  <div id="play" class="panel">
+    <button id="go" type="button">Pause</button>
+    <button id="t0" type="button">Today</button><button id="t1" type="button">Your scenario</button>
+    <input id="hour" type="range" min="0" step="1" aria-label="Hour"><span id="now" aria-live="off"></span>
+  </div>
+  <div id="key" class="panel"></div>
+  <div id="fail">The map could not load. Check the internet connection and reload the page.</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@__VERSION__/dist/maplibre-gl.js" integrity="__SRI__" crossorigin="anonymous"></script>
+<script>
+const D = __DATA__, $ = id => document.getElementById(id)
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
+const fail = () => { $("fail").style.display = "flex" }
+if (!window.maplibregl) fail(); else try { start() } catch (e) { console.error(e); fail() }
+
+function start() {
+  const store = "nexora-view:" + D.id
+  let saved = null
+  try { saved = JSON.parse(sessionStorage.getItem(store)) } catch (e) {}
+  const map = window.nexoraMap = new maplibregl.Map({
+    container: "map", style: D.style, center: saved ? saved.c : D.center, zoom: saved ? saved.z : D.zoom,
+    minZoom: 7, cooperativeGestures: false, attributionControl: { compact: true } })
+  if (!saved && D.bounds) map.fitBounds(D.bounds, { padding: 50, animate: false, maxZoom: 14 })
+  map.on("moveend", () => { try { sessionStorage.setItem(store, JSON.stringify({ c: map.getCenter().toArray(), z: map.getZoom() })) } catch (e) {} })
+  map.addControl(new maplibregl.NavigationControl(), "top-right")
+  map.addControl(new maplibregl.FullscreenControl({ container: $("wrap") }), "top-right")
+  map.addControl(new maplibregl.ScaleControl(), "bottom-left")
+
+  // ---- what a click shows: the place itself first, then what we know about its area
+  const popup = new maplibregl.Popup({ maxWidth: "300px" })
+  function open(at, title, kind, lines) {
+    const box = document.createElement("div"), add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; box.append(e); return e }
+    add("strong", title)
+    if (kind) { const p = document.createElement("p"), s = document.createElement("small"); s.textContent = kind; p.append(s); box.append(p) }
+    for (const l of lines) add("p", l)
+    const a = add("a", "Open in Google Maps")
+    a.href = `https://www.google.com/maps/search/?api=1&query=${at[1].toFixed(5)},${at[0].toFixed(5)}`; a.target = "_blank"; a.rel = "noopener"
+    popup.setLngLat(at).setDOMContent(box).addTo(map)
+  }
+  const inside = ([x, y], r) => { let h = false
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) h = !h
+    return h }
+  const areaAt = at => (D.areas || []).find(a => inside(at, a.c))
+  const areaLines = a => { if (!a) return []
+    const l = [`Area: ${a.n}`]
+    if (T && T.water) l.push(`Simulated score now: ${Math.round(a.s * factor())} of 100`)
+    return l.concat(a.l) }
+
+  // ---- layers
+  const LAND = { hospital: ["#b3261e", "H", "Hospital"], station: ["#1757ac", "T", "Railway or metro station"], underpass: ["#5b5b5b", "U", "Underpass or tunnel"] }
+  map.on("load", () => {
+    const layers = map.getStyle().layers, label = (layers.find(l => l.type === "symbol") || {}).id
+    // Show shops, schools, temples and other points as soon as the map data has them.
+    for (const l of layers) if (l["source-layer"] === "poi") map.setLayerZoomRange(l.id, 14, 24)
+    if (D.areas) {
+      map.addSource("areas", { type: "geojson", data: { type: "FeatureCollection", features: D.areas.map((a, i) => ({
+        type: "Feature", id: i, properties: { s: a.s, v: a.v }, geometry: { type: "Polygon", coordinates: [a.c] } })) } })
+      map.addLayer({ id: "areas", type: "fill", source: "areas", paint: { "fill-color": "#ccc", "fill-opacity": 0.5 } }, label)
+      map.addLayer({ id: "edges", type: "line", source: "areas", minzoom: 12, paint: { "line-color": "#0e3d7e", "line-opacity": 0.35, "line-width": 1 } }, label)
+      paint()
+    }
+    if (D.marks) {
+      map.addSource("marks", { type: "geojson", data: { type: "FeatureCollection", features: D.marks.map(m => ({
+        type: "Feature", properties: { k: m[0], n: m[1], t: LAND[m[0]][1] }, geometry: { type: "Point", coordinates: [m[3], m[2]] } })) } })
+      map.addLayer({ id: "marks", type: "circle", source: "marks", minzoom: 11.5, paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 11.5, 3, 14, 8], "circle-stroke-color": "#fff", "circle-stroke-width": 1,
+        "circle-color": ["match", ["get", "k"], "hospital", LAND.hospital[0], "station", LAND.station[0], LAND.underpass[0]] } })
+      map.addLayer({ id: "mark-names", type: "symbol", source: "marks", minzoom: 13, layout: {
+        "text-field": ["get", "n"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1], "text-anchor": "top",
+        "text-max-width": 9, "text-optional": true }, paint: { "text-color": "#222", "text-halo-color": "#fff", "text-halo-width": 1.5 } })
+    }
+    if (D.listed) {
+      map.addSource("listed", { type: "geojson", data: { type: "FeatureCollection", features: D.listed.map(p => ({
+        type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [p[1], p[0]] } })) } })
+      map.addLayer({ id: "listed", type: "circle", source: "listed", paint: { "circle-radius": 5, "circle-color": "#f47230", "circle-stroke-color": "#191919", "circle-stroke-width": 1.5 } })
+    }
+    window.nexoraReady = true
+  })
+  map.on("click", e => {
+    const at = e.lngLat.toArray(), lines = areaLines(areaAt(at)), near = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]]
+    const ours = map.getLayer("marks") ? map.queryRenderedFeatures(near, { layers: ["marks"] })[0] : null
+    if (ours) return open(ours.geometry.coordinates, ours.properties.n || LAND[ours.properties.k][2], LAND[ours.properties.k][2], lines)
+    if (map.getLayer("listed") && map.queryRenderedFeatures(near, { layers: ["listed"] })[0]) return open(at, D.listedName, "", lines)
+    const hit = map.queryRenderedFeatures(near).find(f => ["poi", "place", "transportation_name", "aerodrome_label", "park", "water_name"].includes(f.sourceLayer) && f.properties.name)
+    if (hit) { const p = hit.properties, k = String(p.subclass || p.class || "").replace(/_/g, " ")
+      return open(at, p["name:en"] || p.name_en || p["name:latin"] || p.name, k.charAt(0).toUpperCase() + k.slice(1), lines) }
+    if (lines.length) open(at, areaAt(at).n, "", lines.slice(1))
+  })
+  map.on("mousemove", e => { map.getCanvas().style.cursor = map.queryRenderedFeatures(e.point).some(f => f.sourceLayer === "poi" || ["marks", "listed"].includes(f.layer.id)) ? "pointer" : "" })
+
+  // ---- station values, numbered areas and the searched place
+  const marker = (el, at, title, kind, lines, anchor) => {
+    el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", title)
+    const show = e => { e.stopPropagation(); open(at, title, kind, lines()) }
+    el.addEventListener("click", show); el.addEventListener("keydown", e => { if (e.key === "Enter") show(e) })
+    return new maplibregl.Marker({ element: el, anchor: anchor || "center" }).setLngLat(at).addTo(map)
+  }
+  const dots = (D.points || []).map(p => {
+    const el = document.createElement("div"); el.className = "dot"
+    marker(el, [p.lon, p.lat], p.name, p.kind, () => p.lines)
+    return [el, p] })
+  const drawDots = () => { for (const [el, p] of dots) { const v = mode || !p.before ? p : p.before; el.textContent = v.text; el.style.background = v.color; el.style.color = v.ink } }
+  for (const [i, p] of (D.pins || []).entries()) {
+    const el = document.createElement("div"), b = document.createElement("b"), s = document.createElement("span")
+    el.className = "pin"; b.textContent = i + 1; s.textContent = p.name; el.append(b, s)
+    marker(el, [p.lon, p.lat], p.name, "", () => areaLines(areaAt([p.lon, p.lat])).slice(1), "left")
+  }
+  if (D.place) {
+    const m = new maplibregl.Marker({ color: "#00785f", scale: 1.2 }).setLngLat([D.place.lon, D.place.lat]).addTo(map)
+    m.getElement().style.cursor = "pointer"
+    m.getElement().addEventListener("click", e => { e.stopPropagation(); open([D.place.lon, D.place.lat], D.place.name, D.place.detail, areaLines(areaAt([D.place.lon, D.place.lat]))) })
+  }
+
+  // ---- search any place
+  let found = null
+  $("find").querySelector("form").addEventListener("submit", async e => {
+    e.preventDefault()
+    const text = e.target.querySelector("input").value.trim(), list = $("hits"); if (!text) return
+    const say = t => { list.textContent = ""; const li = document.createElement("li"); li.style.padding = "8px 12px"; li.textContent = t; list.append(li) }
+    say("Searching")
+    const [w, s, x, n] = D.box
+    try {
+      const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(text)}&limit=6&lang=en&lat=${D.center[1]}&lon=${D.center[0]}&bbox=${w},${s},${x},${n}`)
+      if (!r.ok) throw 0
+      const hits = (await r.json()).features
+      if (!hits.length) return say("Nothing found in this city. Check the spelling.")
+      list.textContent = ""
+      for (const f of hits) {
+        const p = f.properties, at = f.geometry.coordinates, name = p.name || p.street || text
+        const where = [...new Set([p.street, p.district, p.city].filter(v => v && v !== name))].join(", ")
+        const li = document.createElement("li"), b = document.createElement("button"), sm = document.createElement("small")
+        b.type = "button"; b.textContent = name; sm.textContent = where ? " " + where : ""; b.append(sm); li.append(b); list.append(li)
+        b.addEventListener("click", () => {
+          list.textContent = ""; map.flyTo({ center: at, zoom: 16, animate: !calm })
+          if (found) found.remove()
+          found = new maplibregl.Marker({ color: "#00785f" }).setLngLat(at).addTo(map)
+          open(at, name, where, areaLines(areaAt(at))) })
+      }
+    } catch (err) { say("The search did not answer. Try again in a minute.") }
+  })
+
+  // ---- hour by hour
+  const T = D.play
+  let mode = 1, hour = 0, running = !calm
+  const last = () => T.scenario.length - 1
+  const series = () => mode ? T.scenario : T.today
+  function factor() { return T && T.water ? Math.min(series()[hour].total / T.full, 1) : 1 }
+  function paint() {
+    if (!map.getLayer("areas")) return
+    const v = T && T.water ? ["*", ["get", "s"], factor()] : ["get", "v"]
+    map.setPaintProperty("areas", "fill-color", ["interpolate", ["linear"], v, 0, D.ramp[0], 20, D.ramp[1], 40, D.ramp[2], 60, D.ramp[3], 80, D.ramp[4], 100, D.ramp[5]])
+    // Fainter close up, so streets and shops stay readable.
+    const o = k => ["interpolate", ["linear"], v, 0, 0.08 * k, 40, 0.45 * k, 100, 0.75 * k]
+    map.setPaintProperty("areas", "fill-opacity", ["interpolate", ["linear"], ["zoom"], 11, o(1), 15, o(0.5)])
+  }
+  function draw() {
+    if (T) {
+      $("hour").value = hour; $("now").textContent = series()[hour].text
+      for (const i of [0, 1]) $("t" + i).setAttribute("aria-pressed", mode === i)
+      $("go").textContent = running ? "Pause" : hour >= last() ? "Replay" : "Play"
+    }
+    drawDots(); paint()
+  }
+  if (T) {
+    document.body.classList.add("playing"); $("play").style.display = "flex"; $("hour").max = last()
+    if (last() === 0) for (const id of ["go", "hour"]) $(id).style.display = "none"
+    if (calm) hour = last()
+    $("go").onclick = () => { if (!running && hour >= last()) hour = 0; running = !running; draw() }
+    $("hour").oninput = e => { hour = +e.target.value; running = false; draw() }
+    for (const i of [0, 1]) $("t" + i).onclick = () => { mode = i; draw() }
+    setInterval(() => { if (!running || document.hidden || !window.nexoraReady || last() === 0) return
+      if (hour < last()) hour++; else running = false
+      draw() }, 700)
+  }
+
+  // ---- colours
+  for (const [color, text] of D.legend || []) { const d = document.createElement("div"), i = document.createElement("i"); i.style.background = color; d.append(i, text); $("key").append(d) }
+  if (!(D.legend || []).length) $("key").style.display = "none"
+  draw()
+
+  // ---- weather drawn over the map: rain, haze, wind or heat
+  if (!T || calm) return
+  const cv = $("sky"), g = cv.getContext("2d"), N = 420
+  const p = Array.from({ length: N }, () => ({ x: Math.random(), y: Math.random(), z: 0.4 + Math.random() * 0.6, a: Math.random() * 6.28 }))
+  let was = 0
+  function frame(t) {
+    requestAnimationFrame(frame)
+    if (document.hidden || t - was < 30) return
+    const dt = Math.min((t - was) / 1000, 0.1); was = t
+    const w = cv.clientWidth, h = cv.clientHeight, r = Math.min(devicePixelRatio || 1, 2)
+    if (cv.width !== Math.round(w * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r) }
+    g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h)
+    const k = series()[hour].power                       // 0 to 1: how strong it is this hour
+    if (!running && last() > 0 && T.kind === "rain") return
+    if (T.kind === "rain") {
+      if (k <= 0) return
+      g.fillStyle = `rgba(20,40,80,${0.16 * k})`; g.fillRect(0, 0, w, h)
+      g.strokeStyle = "rgba(35,85,160,.55)"; g.lineWidth = 1.3; g.beginPath()
+      for (let i = 0; i < N * (0.15 + 0.85 * k); i++) { const q = p[i]
+        q.y += dt * (1 + q.z); q.x -= dt * 0.12; if (q.y > 1) { q.y = 0; q.x = Math.random() * 1.1 }
+        g.moveTo(q.x * w, q.y * h); g.lineTo(q.x * w - 2.5 * q.z, q.y * h + 15 * q.z) }
+      g.stroke(); g.strokeStyle = "rgba(35,85,160,.4)"; g.beginPath()
+      for (let i = 0; i < 26 * k; i++) { const q = p[N - 1 - i]; q.a += dt * 2.4; if (q.a > 6.28) { q.a = 0; q.x = Math.random(); q.y = Math.random() }
+        const s = q.a * 2; g.moveTo(q.x * w + s, q.y * h); g.ellipse(q.x * w, q.y * h, s, s / 2, 0, 0, 6.28) }
+      g.stroke()
+    } else if (T.kind === "wind") {
+      g.strokeStyle = "rgba(40,70,110,.5)"; g.lineWidth = 1.4; g.beginPath()
+      for (let i = 0; i < 130; i++) { const q = p[i], v = 0.015 + 0.5 * k
+        q.x += dt * v * q.z * T.dx; q.y += dt * v * q.z * T.dy
+        if (q.x > 1.05) q.x = -0.05; if (q.x < -0.05) q.x = 1.05; if (q.y > 1.05) q.y = -0.05; if (q.y < -0.05) q.y = 1.05
+        const s = (6 + 60 * k) * q.z; g.moveTo(q.x * w, q.y * h); g.lineTo(q.x * w - s * T.dx, q.y * h - s * T.dy) }
+      g.stroke()
+    } else {                                             // haze and heat: slow drifting patches
+      for (let i = 0; i < 16; i++) { const q = p[i], x = ((q.x + t / 90000 * q.z) % 1.2 - 0.1) * w, y = (q.y + 0.02 * Math.sin(t / 2600 + q.a)) * h, s = 170 * q.z + 60
+        const c = g.createRadialGradient(x, y, 0, x, y, s); c.addColorStop(0, `rgba(${T.rgb},${0.30 * k})`); c.addColorStop(1, `rgba(${T.rgb},0)`)
+        g.fillStyle = c; g.fillRect(x - s, y - s, 2 * s, 2 * s) }
+    }
+  }
+  requestAnimationFrame(frame)
+}
+</script>

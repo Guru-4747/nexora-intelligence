@@ -1,11 +1,11 @@
 """Scenario Lab: same inputs give the same result, and no change gives the baseline."""
-from datetime import timedelta
+import json
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from nexora import aqi, flood, places, scenario, store
+from nexora import aqi, flood, maps, places, scenario, store, typed
 from nexora.config import load_cities
 from nexora.ml import predict_air
 from nexora.sources import open_meteo
@@ -17,11 +17,15 @@ NOW = pd.Timestamp("2026-06-01T00:00Z")
 DAY = pd.Series(1.0, index=pd.date_range("2026-06-01T01:00Z", periods=48, freq="h"))
 
 
+def rain_total(*a):
+    return pytest.approx(scenario.rain_hours(*a).sum())
+
+
 def test_rain_change_covers_only_the_chosen_hours():
-    assert scenario.rain_total(DAY, NOW, 0, 0, 24) == 24
-    assert scenario.rain_total(DAY, NOW, 50, 0, 24) == 36
-    assert scenario.rain_total(DAY, NOW, 100, 10, 6) == 24 + 6 + 10
-    assert scenario.rain_total(DAY, NOW, -100, 0, 24) == 0
+    assert rain_total(DAY, NOW, 0, 0, 24) == 24
+    assert rain_total(DAY, NOW, 50, 0, 24) == 36
+    assert rain_total(DAY, NOW, 100, 10, 6) == 24 + 6 + 10
+    assert rain_total(DAY, NOW, -100, 0, 24) == 0
 
 
 @pytest.mark.parametrize("f,rh,expected", [(80, 40, 80), (90, 70, 105), (96, 65, 121), (100, 50, 118), (110, 40, 136)])
@@ -71,9 +75,9 @@ def test_every_scenario_is_described():
 def page(city, kind=None, place=None):
     at = show("views/scenario.py", city=city)
     if kind:
-        at.radio[0].set_value(kind).run()
+        at.radio(key="lab-kind").set_value(kind).run()
     if place:
-        at.text_input[0].set_value(place).run()
+        at.text_input(key=next(t.key for t in at.text_input if t.key.startswith("lab-place"))).set_value(place).run()
     assert not at.exception
     return at
 
@@ -121,3 +125,57 @@ def test_zero_sliders_show_the_baseline(full):
 @pytest.mark.parametrize("kind", ["rain", "heat", "pollution", "wind"])
 def test_says_unavailable_when_data_is_missing(city, kind):
     assert "Unavailable" in page(city, kind).info[0].value
+
+
+@pytest.mark.parametrize("text,kind,city,place,values", [
+    ("100 mm rain in Bellandur for 6 hours", "rain", None, "Bellandur", {"hours": 6}),
+    ("heavvy rain in bangalore koramangala", "rain", "bengaluru", "koramangala", {"hours": 24}),
+    ("50% more rain", "rain", None, "", {"hours": 24, "percent": 50, "extra_mm": 0}),
+    ("delhi pm2.5 up 40%", "pollution", "delhi", "", {"percent": 40}),
+    ("3 C hotter in Fairlands salem for two days", "heat", "salem", "Fairlands", {"days": 2, "degrees": 3}),
+    ("wind drops by half in delhi", "wind", "delhi", "", {"wind_percent": -50, "rain_mm": 0}),
+    ("extra 30 mm rain over 12 hours in HSR Layout", "rain", None, "HSR Layout", {"hours": 12, "percent": 0, "extra_mm": 30}),
+    ("tell me a joke", None, None, "", {})])
+def test_reads_typed_scenarios(text, kind, city, place, values):
+    t = typed.read(text)
+    assert (t.kind, t.city, t.place, t.values) == (kind, city, place, values)
+    assert typed.read(text) == t
+
+
+def write(at, text):
+    at.text_input(key="lab-text").set_value(text)
+    at.button[0].click().run()
+    assert not at.exception
+    return at
+
+
+def test_typing_sets_the_city_place_and_sliders(full):
+    at = write(show("views/scenario.py", city="Salem"), "100 mm rain near Connaught Place delhi for 6 hours")
+    assert at.title[0].value == "Delhi Scenario Lab" and "Understood" in at.success[0].value
+    c = cards(at)
+    assert c["Rain in 24 hours: your scenario"] == "118.0 mm" and "Score at Here: your scenario" in c
+    at = write(at, "delhi reaches 40 degrees")
+    assert cards(at)["Highest temperature: your scenario"] == "40 °C"
+    at = write(at, "tell me a joke")
+    assert "couldn't find" in at.warning[0].value
+
+
+def test_typing_a_known_place_alone_finds_its_city(full):
+    at = write(show("views/scenario.py", city="Delhi"), "rain 100mm koramangala")
+    assert at.title[0].value == "Bengaluru Scenario Lab" and at.session_state["lab-place-bengaluru"] == "Koramangala"
+
+
+def test_map_page_is_safe_and_complete():
+    city = load_cities()[0]
+    bad = [maps.point(12.9, 77.6, "</script><b>x", "", [], maps.pm_look(40))]
+    page = maps.html(city, points=bad, shown=flood.areas(city.id)["score"], pins=maps.top_areas(city.id))
+    assert page.count("</script>") == 2 and "__" not in page.replace("__proto__", "")
+    data = json.loads(page.split("const D = ", 1)[1].split(", $ = id =>", 1)[0])
+    assert len(data["areas"]) == len(flood.areas(city.id)) and len(data["pins"]) == 10 and data["marks"]
+
+
+@pytest.mark.parametrize("city", [c.id for c in load_cities()])
+def test_every_area_has_place_details(city):
+    assert set(maps.places(city)["areas"]) == set(flood.areas(city)["cell"])
+    top = maps.top_areas(city)
+    assert len(top) == 10 and top["plain"].is_unique and top["score"].min() > 90

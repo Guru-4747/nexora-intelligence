@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from nexora import charts, live, ui
+from nexora import live, maps, ui
 from nexora.config import load_cities
 from nexora.freshness import age_text, badge
 
@@ -39,19 +39,10 @@ everything, _ = live.snapshot()
 df = everything[everything["city_id"] == city.id]
 
 st.subheader("Where the readings come from")
-
-
-def describe(r) -> str:
-    return (f"<b>{r.location_name}</b><br>{ui.METRIC[r.metric]}: {ui.value_text(r.metric, r.value, r.unit)}"
-            f"<br>{ui.clock(r.observed_at, city)} ({age_text(r.observed_at)})")
-
-
 pm25 = ui.usable_stations(df, "pm25")
-st.plotly_chart(charts.station_map(df, pm25, city, ui.is_dark(), describe),
-                width="stretch", config={"scrollZoom": True}, key="map")
-st.caption(("Blue: PM2.5 stations. " if len(pm25) else
-            f"No PM2.5 station within {city.search_radius_km:g} km reported in 24 hours. ")
-           + "Orange: the airport weather station.")
+maps.show(city, points=[*ui.airport_point(df, city), *ui.pm_points(pm25, city)], legend=ui.PM_LEGEND, key="overview")
+st.caption(("The numbers are PM2.5 in µg/m³ and the airport's temperature. " if len(pm25) else
+            f"No PM2.5 station within {city.search_radius_km:g} km reported in 24 hours. ") + maps.HELP)
 
 st.subheader("All cities")
 rows = []

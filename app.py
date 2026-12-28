@@ -30,5 +30,5 @@ st.divider()
 st.caption(
     "NEXORA INTELLIGENCE is an educational prototype. Values are not official warnings or emergency "
     "instructions. Sources: Aviation Weather Center (NOAA), [Open-Meteo.com](https://open-meteo.com/) "
-    "(CC BY 4.0), [OpenAQ](https://openaq.org/) and its data providers. Map: CARTO, "
-    "© OpenStreetMap contributors. Past airport reports: Iowa State University.")
+    "(CC BY 4.0), [OpenAQ](https://openaq.org/) and its data providers. Maps: [OpenFreeMap](https://openfreemap.org/) "
+    "© OpenMapTiles, data from © OpenStreetMap contributors. Past airport reports: Iowa State University.")

@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from nexora import aqi, charts, live, ui
+from nexora import aqi, charts, live, maps, ui
 from nexora.ml import predict_air, train_air
 
 NAMES = {"pm25": "PM2.5", "pm10": "PM10", "no2": "NO2"}
@@ -48,13 +48,11 @@ else:
                "CPCB also uses ozone, carbon monoxide and others, so the official AQI can be higher. "
                "Check [CPCB](https://airquality.cpcb.gov.in/AQI_India/) for official values.")
 
-    def describe(r) -> str:
-        return (f"<b>{r.location_name}</b><br>AQI {r.value} · {r.category}<br>Mainly {NAMES[r.main]}"
-                f"<br>24 hours to {ui.clock(r.until, city)}")
-
-    st.plotly_chart(charts.station_map(saved.iloc[0:0], rated.assign(value=rated["aqi"]), city, ui.is_dark(),
-                                       describe, scale="AQI"),
-                    width="stretch", config={"scrollZoom": True}, key="aqi-map")
+    maps.show(city, legend=ui.AQI_LEGEND, key="aqi", points=[
+        maps.point(r.latitude, r.longitude, r.location_name, "Air-quality station",
+                   [f"AQI {r.aqi}: {r.category}", f"Mainly {NAMES[r.main]}", f"24 hours to {ui.clock(r.until, city)}"],
+                   maps.aqi_look(r.aqi)) for r in rated.itertuples()])
+    st.caption("The numbers are each station's AQI. " + maps.HELP)
     st.dataframe(rated.sort_values("aqi", ascending=False).assign(main=rated["main"].map(NAMES))[
         ["location_name", "aqi", "category", "main", "pm25_24h", "pm10_24h", "no2_24h", "hours"]],
         hide_index=True, width="stretch", column_config={

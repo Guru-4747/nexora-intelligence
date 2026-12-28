@@ -7,7 +7,7 @@ rain:
   formula: "Rain in 24 hours = forecast × (1 + change) in the chosen hours + extra rain. Score = terrain score × rain ÷ 64.5 mm, at most the terrain score."
   sliders:
     percent: {min: -100, max: 200, step: 10, start: 50}
-    extra_mm: {min: 0, max: 150, step: 5, start: 40}
+    extra_mm: {min: 0, max: 250, step: 5, start: 40}
     hours: [6, 12, 24]
   advice:
     Before:
@@ -30,7 +30,7 @@ heat:
   needs: [Open-Meteo temperature and humidity forecast]
   formula: "Heat index from the US National Weather Service formula. The amount of moisture in the air is kept the same, so relative humidity falls as the air warms."
   sliders:
-    degrees: {min: 0.0, max: 8.0, step: 0.5, start: 3.0}
+    degrees: {min: 0.0, max: 30.0, step: 0.5, start: 3.0}
     days: [1, 2, 3]
   advice:
     Before:

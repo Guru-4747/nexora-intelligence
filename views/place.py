@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from nexora import aqi, charts, flood, live, places, ui
+from nexora import aqi, flood, live, maps, places, ui
 from nexora.freshness import age_text, badge
 from nexora.ml import predict, predict_air
 from nexora.sources.openaq import distance_km
@@ -195,16 +195,16 @@ else:
 stations = places.nearest(ui.usable_stations(df, "pm25"), place)
 
 
-def describe(r) -> str:
-    return (f"<b>{r.location_name}</b><br>{ui.METRIC[r.metric]}: {ui.value_text(r.metric, r.value, r.unit)}"
-            f"<br>{ui.clock(r.observed_at, city)} ({age_text(r.observed_at)})")
-
-
 st.subheader("On the map")
-st.plotly_chart(charts.station_map(df, stations.head(5), city, ui.is_dark(), describe, place=place),
-                width="stretch", config={"scrollZoom": True}, key="place-map")
-st.caption("Green: your place. " + ("Blue: the nearest PM2.5 stations." if len(stations) else
-                                    f"No PM2.5 station in {city.name} reported in 24 hours."))
+if area is not None:
+    around = maps.landmarks(city.id, area.cell)
+    st.markdown(f"**{maps.area_name(city.id, area.cell)}**, the area around it (about 0.7 km²)"
+                + ("".join(f"\n- {x}" for x in around) if around else ". OpenStreetMap lists no hospital, station or school in it."))
+maps.show(city, points=[*ui.airport_point(df, city), *ui.pm_points(stations.head(5), city)], place=place,
+          shown=flood.areas(city.id)["score"], legend=[("#00785f", "Your place"), *ui.PM_LEGEND, (maps.RAMP[4], "Shading: flood score")],
+          key="place", height=640)
+st.caption(("The numbers are PM2.5 at the nearest stations. " if len(stations) else
+            f"No PM2.5 station in {city.name} reported in 24 hours. ") + maps.HELP)
 
 if len(stations):
     st.dataframe(pd.DataFrame([{
