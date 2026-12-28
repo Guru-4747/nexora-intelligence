@@ -1,8 +1,6 @@
 name: check-traffic
 on:
   workflow_dispatch:
-  push:
-    branches: [traffic]
 permissions:
   contents: read
 jobs:

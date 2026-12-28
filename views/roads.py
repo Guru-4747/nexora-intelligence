@@ -85,9 +85,9 @@ def live_speeds() -> None:
     asked, slow = ui.clock(pd.Timestamp(datetime.now(timezone.utc)), city), sorted(found, key=lambda s: s.share)
     a, b, c = st.columns(3)
     for column, name, value, note in (
-            (a, "Average of normal speed", f"{sum(s.share for s in found) / len(found):.0%}", f"{len(found)} roads, asked at {asked}"),
-            (b, "Slowest road", f"{slow[0].now:.0f} km/h", f"{slow[0].road}, normally {slow[0].usual:.0f} km/h"),
-            (c, "Roads below half speed", f"{sum(s.share < 0.5 for s in found)} of {len(found)}", "Or closed")):
+            (a, "Speed compared with empty roads", f"{sum(s.share for s in found) / len(found):.0%}", f"{len(found)} roads, asked at {asked}"),
+            (b, "Slowest road", "Closed" if slow[0].closed else f"{slow[0].now:.0f} km/h", f"{slow[0].road}, {slow[0].usual:.0f} km/h when empty" if not slow[0].closed else f"{slow[0].road} is closed"),
+            (c, "Roads below half speed", f"{sum(s.share < 0.5 for s in found)} of {len(found)}", "Counting closed ones")):
         with column.container(border=True, height="stretch"):
             st.metric(name, value)
             st.markdown(":blue-badge[Observed]")
@@ -97,11 +97,11 @@ def live_speeds() -> None:
                    [f"Now: {s.now:.0f} km/h", f"Empty road: {s.usual:.0f} km/h", traffic.level(s)[0]],
                    dict(zip(("text", "color", "ink"), ("✕" if s.closed else f"{s.now:.0f}", *traffic.level(s)[1:])))) for s in found],
         lines=[{"path": s.path, "color": traffic.level(s)[1], "width": 7} for s in found if len(s.path) > 1],
-        legend=[("#009a50", "80% of normal or more"), ("#ff9900", "50 to 79%"), ("#b3261e", "Below 50%"), ("#191919", "Closed")])
-    st.dataframe(pd.DataFrame([{"Road": s.road, "Now": f"{s.now:.0f} km/h", "Empty road": f"{s.usual:.0f} km/h", "Of normal": s.share,
-                                "Traffic": traffic.level(s)[0], "Confidence": s.confidence} for s in slow]),
-                 hide_index=True, width="stretch", column_config={"Of normal": st.column_config.NumberColumn(format="percent"),
-                                                                  "Confidence": st.column_config.NumberColumn(format="percent")})
+        legend=[("#009a50", "80% of empty road or more"), ("#ff9900", "50 to 79%"), ("#b3261e", "Below 50%"), ("#191919", "Closed")])
+    st.dataframe(pd.DataFrame([{"Road": s.road, "Now": f"{s.now:.0f} km/h", "Empty road": f"{s.usual:.0f} km/h", "Of empty road": round(s.share * 100),
+                                "Traffic": traffic.level(s)[0], "Confidence": round(s.confidence * 100)} for s in slow]),
+                 hide_index=True, width="stretch", column_config={"Of empty road": st.column_config.NumberColumn(format="%d%%"),
+                                                                  "Confidence": st.column_config.NumberColumn(format="%d%%")})
     st.caption(f"{credit}. Traffic data from TomTom, asked at {asked}. One point stands for each road, so other parts can differ. "
                "This is not a prediction, and the routes on this page do not use it. " + maps.HELP)
 

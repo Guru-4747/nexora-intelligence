@@ -48,7 +48,7 @@ def test_page_asks_only_when_pressed_and_stores_no_speeds(ready):
     at.radio(key="roads-mode").set_value("Live speeds").run()
     assert not at.exception and traffic.used() == 0 and not at.metric
     at.button(key="roads-speeds").click().run()
-    assert not at.exception and cards(at)["Average of normal speed"] == "40%" and traffic.used() == 10
+    assert not at.exception and cards(at)["Speed compared with empty roads"] == "40%" and traffic.used() == 10
     assert any("TomTom" in c.value for c in at.caption)
     kept = [p for p in data_dir().rglob("*") if p.is_file()]
     assert [p.name for p in kept if "tomtom" in p.name] == ["tomtom_requests.json"]

@@ -40,7 +40,7 @@ class Speed:
 
     @property
     def share(self) -> float:
-        return self.now / self.usual if self.usual else 0.0
+        return 0.0 if self.closed or not self.usual else self.now / self.usual
 
 
 def key() -> str | None:

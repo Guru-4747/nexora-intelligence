@@ -135,9 +135,9 @@ This is the main differentiator. Build the calculations with sliders first; type
 - [x] Build the road-closure scenario: remove a road, find the new quickest path, compare distance and time
 - [x] Added: a route between any two places with a second way, and suggestions while typing on every page
 - [x] Added: typed closures, your own trip, "every road in the area" as in a flood, and cars driving both routes on the map
-- [ ] Read TomTom’s storage and display terms, then register for the free key
-- [ ] Pick 10 major roads and show current speed against free-flow speed every 30 minutes
-- [ ] Add a monthly request counter that stops calls at 18,000
+- [x] Read TomTom’s storage and display terms, then register for the free key. Finding (terms of 1 December 2026): the free plan is for "internal evaluation and testing", and results may not be stored or shared between users
+- [x] Show current speed against free-flow speed on 10 major roads. Changed because of those terms: it asks only when you press the button, saves nothing, and runs only on your own computer, not on the public app
+- [x] Add a monthly request counter that stops calls at 18,000 (per computer; the free plan allows 20,000)
 
 **Done when:** closing a road draws a valid detour, and live speeds show their reading time. No traffic prediction is claimed.
 
