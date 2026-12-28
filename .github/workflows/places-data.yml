@@ -1,0 +1,22 @@
+name: places-data
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - run: python -m scripts.download_places "$RUNNER_TEMP/places"
+      - name: Publish as the places-data branch (one commit, replaced each time)
+        if: ${{ !cancelled() }}
+        run: |
+          cd "$RUNNER_TEMP/places"
+          git init -q -b places-data && git add -A
+          git -c user.name="nexora-training" -c user.email="nexora-training@users.noreply.github.com" commit -qm "Places $(date -u +%F)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" places-data
