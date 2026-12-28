@@ -49,7 +49,7 @@ for city in load_cities():
               + (f"{near['km'].iloc[0]:.1f} km" if len(near) else "none"))
         if t.empty:
             problems.append(f"{city.name}: no weather at the place")
-    for page in ("app.py", "views/weather.py", "views/model.py", "views/flood.py"):
+    for page in ("app.py", "views/weather.py", "views/model.py", "views/flood.py", "views/health.py"):
         at = AppTest.from_file(str(ROOT / page), default_timeout=60)
         at.session_state["city"] = city.name
         at.run()

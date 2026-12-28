@@ -158,13 +158,13 @@ Gemini shows your own project’s limits in AI Studio. The app caches repeated q
 
 ### Phase 9: Test, polish, launch
 
-- [ ] Test the parsers against saved API responses, plus the badge rules, scenario formulas and time splits
-- [ ] Run tests automatically on every push with `tests.yml`
-- [ ] Add a Data Health page: last collector run, failures, coverage and model scores
-- [ ] Follow the README on a second machine from an empty folder
-- [ ] Add source credits and the prototype disclaimer to every page
-- [ ] Record a 3-minute demo and keep it as a backup, because the free site sleeps after 12 hours without visitors
-- [ ] Write resume bullets using only measured numbers
+- [x] Test the parsers against saved API responses, plus the badge rules, scenario formulas and time splits
+- [x] Run tests automatically on every push with `tests.yml`
+- [x] Add a Data Health page: last collector run, failures, coverage and model scores
+- [x] Follow the README on a second machine from an empty folder. GitHub does this on new Mac, Windows and Linux computers, which found and fixed a Windows fault. A person still has to try it
+- [x] Add source credits and the prototype disclaimer to every page
+- [x] Record a 3-minute demo and keep it as a backup, because the free site sleeps after 12 hours without visitors (`demo` branch)
+- [x] Write resume bullets using only measured numbers
 
 **Done when:** the public link works on a phone, the tests pass, and someone else has set it up from the README.
 

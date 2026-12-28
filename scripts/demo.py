@@ -101,8 +101,9 @@ def film(page) -> None:
     city("Salem")
     say("Salem has no air-quality station. The app says so instead of guessing.")
     with Film("2-salem"):
-        to(page.get_by_role("heading", name="Air quality"))
-        time.sleep(7)
+        time.sleep(1.5)
+        to(page.get_by_text("No station within").first, 330)
+        time.sleep(6)
 
     # 3. The model
     go("model", "The full test")
@@ -185,7 +186,7 @@ def film(page) -> None:
 
 card("0-title", "NEXORA INTELLIGENCE", "Live weather, air quality and flood-prone areas\nfor Bengaluru, Chennai, Salem, Mumbai, Delhi and Hyderabad", 4)
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=False, args=["--kiosk", "--window-size=1920,1080", "--force-device-scale-factor=1.25", "--window-position=0,0", "--hide-scrollbars", "--use-gl=angle",
+    browser = p.chromium.launch(headless=False, args=["--kiosk", "--window-size=1536,864", "--force-device-scale-factor=1.25", "--window-position=0,0", "--hide-scrollbars", "--use-gl=angle",
                                                       "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
                                 ignore_default_args=["--enable-automation"])
     page = browser.new_context(no_viewport=True).new_page()
@@ -193,7 +194,7 @@ with sync_playwright() as p:
     seen = page.evaluate("[window.outerHeight, window.innerHeight, window.devicePixelRatio]")
     top = round((seen[0] - seen[1]) * seen[2])
     print("window", seen, "bar", top)
-    assert top + 960 <= 1080, "the browser's bar is too tall"
+    assert top + 960 <= 1080 and page.evaluate("window.innerWidth * window.devicePixelRatio") == 1920, "the window does not fit the film"
     try:
         film(page)
     except Exception:

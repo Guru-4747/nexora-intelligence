@@ -3,6 +3,8 @@
 Live city intelligence for Bengaluru, Chennai, Salem, Mumbai, Delhi and Hyderabad.
 Every value shows its source, its age, and whether it was measured or modelled.
 
+**[Watch the 2.5-minute demo](https://github.com/Guru-4747/nexora-intelligence/raw/demo/nexora-demo.mp4)** (no sound, with captions)
+
 **[Open the live app](https://nexora-intelligence-yxkxcgwmnxc2ru2aervwzv.streamlit.app)**
 (it sleeps after about 12 hours without visitors; press the button to wake it)
 
@@ -19,7 +21,7 @@ Every value shows its source, its age, and whether it was measured or modelled.
 | 6. Scenario Lab | Done |
 | 7. Roads and live traffic | Done. Live speeds show only on your own computer |
 | 8. Assistant and reports | Done. The optional Gemini helper is untried with a real key |
-| 9 | Planned |
+| 9. Test, polish, launch | Done, apart from the 48-hour check and a person following this README |
 
 Every step is in the [build plan](docs/PLAN.md).
 
@@ -35,6 +37,7 @@ Every step is in the [build plan](docs/PLAN.md).
 - **Live speeds (own computer only):** current speed against empty-road speed on ten major roads, from TomTom. Needs a free `TOMTOM_API_KEY` in `.env`. TomTom's free plan is for your own testing and bans storing results, so the public app doesn't show this and nothing is saved
 - **Maps:** every map shows streets, shops, hospitals and landmarks from OpenStreetMap, suggests places as you type in its search box, and explains any spot you click
 - **Ask NEXORA:** ask in plain words, such as "Will it rain in Chennai tomorrow?" or "What if Bellandur gets 80 mm of rain?". Answers use only the app's own data, show their sources, and say no when there is nothing to go on
+- **Data health:** what the hourly collector saved and missed, what each city gets, and every model's test score
 - **City report:** a PDF with conditions now, the next 24 hours, a flood map, official advice, helplines, model results and sources
 - **ML forecast:** the next 24 hours at each airport, corrected by a model, with its live and long-term accuracy
 
@@ -141,6 +144,9 @@ Readings were typically 2 to 3 hours old when collected.
 
 ## Run it
 
+These steps are followed on new Mac, Windows and Linux computers by the [`fresh-install`](.github/workflows/fresh-install.yml)
+check whenever they or the packages change.
+
 You need Python 3.12 or newer. Keep the folder outside OneDrive and iCloud.
 
     git clone https://github.com/Guru-4747/nexora-intelligence.git
@@ -219,6 +225,8 @@ To collect on your own computer instead: `python -m nexora.collector --every 60`
 | `nexora/library.py`, `config/guidance.yaml` | Published advice, helplines and the search over them |
 | `nexora/report.py` | The PDF city report |
 | `app.py`, `views/` | The Streamlit app and its pages |
+| `nexora/health.py` | What the collector saved and missed |
+| `scripts/demo.py` | Films the demo video. Run `demo-video` from the Actions tab |
 | `scripts/live_check.py` | Tries every live source and page. Runs from the Actions tab |
 
 ## Known limits
