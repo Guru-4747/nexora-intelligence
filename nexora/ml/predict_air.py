@@ -18,7 +18,7 @@ _models = {}
 def info(city_id: str) -> dict | None:
     """Test results and which method to show, or None where the city has no model."""
     path = train_air.MODELS / f"pm25_{city_id}.json"
-    return json.loads(path.read_text()) if path.exists() else None
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
 def _weather(city) -> pd.DataFrame:

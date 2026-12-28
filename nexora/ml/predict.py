@@ -16,7 +16,7 @@ _models: dict = {}
 
 
 def info() -> dict:
-    return json.loads((MODELS / "metrics.json").read_text())
+    return json.loads((MODELS / "metrics.json").read_text(encoding="utf-8"))
 
 
 def _model(name: str):

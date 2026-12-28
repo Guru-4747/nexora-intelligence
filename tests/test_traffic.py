@@ -52,7 +52,7 @@ def test_page_asks_only_when_pressed_and_stores_no_speeds(ready):
     assert any("TomTom" in c.value for c in at.caption)
     kept = [p for p in data_dir().rglob("*") if p.is_file()]
     assert [p.name for p in kept if "tomtom" in p.name] == ["tomtom_requests.json"]
-    assert "speed" not in (data_dir() / "tomtom_requests.json").read_text().lower()
+    assert "speed" not in (data_dir() / "tomtom_requests.json").read_text(encoding="utf-8").lower()
     at.run()
     assert not at.metric and traffic.used() == 10   # a redraw neither keeps the old answer nor asks again
 

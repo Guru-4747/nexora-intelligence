@@ -110,14 +110,14 @@ def build(city: City, place: places.Place | None = None) -> bytes:
     made = datetime.now(timezone.utc).astimezone(ZoneInfo(city.timezone))
     where = f"{place.name}, {city.name}" if place else city.name
     pdf = Paper()
-    pdf.title_line = f"NEXORA INTELLIGENCE report for {where}, {made:%-d %B %Y, %H:%M}"
+    pdf.title_line = f"NEXORA INTELLIGENCE report for {where}, {made.day} {made:%B %Y, %H:%M}"
     pdf.set_title(_plain(pdf.title_line))
     pdf.set_margins(15, 15)
     pdf.set_auto_page_break(True, 18)
     pdf.add_page()
     pdf.words("NEXORA INTELLIGENCE", 9, GREEN, "B")
     pdf.words(f"{where}: city report", 20, INK, "B")
-    pdf.words(f"Made on {made:%A, %-d %B %Y at %H:%M} local time. {DISCLAIMER}", 9, SOFT)
+    pdf.words(f"Made on {made:%A}, {made.day} {made:%B %Y at %H:%M} local time. {DISCLAIMER}", 9, SOFT)
 
     weather, air = tools.current_weather(city, place), tools.current_air(city, place)
     ahead, later = tools.weather_ahead(city, "hours", 24, place), tools.air_ahead(city, place)

@@ -159,7 +159,7 @@ def span(city: City, when: str, amount: int) -> tuple[pd.Timestamp, pd.Timestamp
         return max(begin.tz_convert("UTC"), now), (begin + pd.Timedelta(hours=12)).tz_convert("UTC"), "Tonight"
     if when == "day" and amount:
         begin = today + pd.Timedelta(days=amount)
-        words = "Tomorrow" if amount == 1 else f"On {begin:%A, %-d %B}"
+        words = "Tomorrow" if amount == 1 else f"On {begin:%A}, {begin.day} {begin:%B}"
         return begin.tz_convert("UTC"), (begin + pd.Timedelta(days=1)).tz_convert("UTC"), words
     if when == "day":
         return now, (today + pd.Timedelta(days=1)).tz_convert("UTC"), "For the rest of today"
@@ -418,7 +418,7 @@ def coverage(city: City) -> Found:
 def accuracy(city: City) -> Found:
     out, meta = Found(), predict.info()
     m = meta["temperature"]["cities"][city.id]
-    trained = f"{pd.Timestamp(meta['trained_at']):%-d %B %Y}"
+    trained = f"{pd.Timestamp(meta['trained_at']).day} {pd.Timestamp(meta['trained_at']):%B %Y}"
     out.v["temp"] = out.add(f"Usual miss of the temperature model, {city.airport_name}", f"{m['model']['mae']:.1f} °C", "Model test",
                             f"NEXORA temperature model {meta['version']}", f"trained {trained}")
     out.v["raw"] = out.add("Usual miss of the plain forecast there", f"{m['raw']['mae']:.1f} °C", "Model test", "Open-Meteo")
@@ -426,7 +426,7 @@ def accuracy(city: City) -> Found:
     if air:
         for h, ahead in predict_air.AHEAD.items():
             out.v[f"air{ahead}"] = out.add(f"Usual miss of the PM2.5 model, {ahead} hours ahead", f"{air['test'][str(h)][air['use'][str(h)]]['mae']:.0f} µg/m³",
-                                           "Model test", f"NEXORA PM2.5 model {air['version']}", f"trained {pd.Timestamp(air['trained_at']):%-d %B %Y}")
+                                           "Model test", f"NEXORA PM2.5 model {air['version']}", f"trained {pd.Timestamp(air['trained_at']).day} {pd.Timestamp(air['trained_at']):%B %Y}")
         out.limits.append("The PM2.5 model tends to be too low when the air is at its worst.")
     else:
         out.limits.append(f"{city.name} has no PM2.5 model, because it has no stations to learn from.")

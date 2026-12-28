@@ -75,4 +75,4 @@ st.dataframe(pd.DataFrame([{
                    ("Raw forecast", "Same hour yesterday", "Simple bias fix", "Model")})
 st.caption("Average miss in °C. Smaller is better.")
 with st.expander("Model card: data, method, rain scores and limits"):
-    st.markdown((MODELS / "MODEL_CARD.md").read_text().split("\n", 1)[1])
+    st.markdown((MODELS / "MODEL_CARD.md").read_text(encoding="utf-8").split("\n", 1)[1])

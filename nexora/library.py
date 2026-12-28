@@ -32,7 +32,7 @@ class Passage:
 
 @lru_cache
 def _file() -> dict:
-    return yaml.safe_load((ROOT / "config/guidance.yaml").read_text())
+    return yaml.safe_load((ROOT / "config/guidance.yaml").read_text(encoding="utf-8"))
 
 
 @lru_cache
@@ -100,4 +100,4 @@ def helplines(city: str) -> list[dict]:
 
 
 def checked() -> str:
-    return f"{_file()['checked']:%-d %B %Y}"
+    return f"{_file()['checked'].day} {_file()['checked']:%B %Y}"

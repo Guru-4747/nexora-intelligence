@@ -115,7 +115,7 @@ else:
             st.dataframe(wide.rename(columns={"name": "Station", "v0": "Newest", 9: "In about 6 h", 27: "In about 24 h"})
                          [["Station", "Newest", "In about 6 h", "In about 24 h"]].round(0), hide_index=True, width="stretch")
     with st.expander("Model card: data, test results and limits"):
-        st.markdown((train_air.MODELS / f"PM25_{city.id.upper()}.md").read_text().split("\n", 1)[1])
+        st.markdown((train_air.MODELS / f"PM25_{city.id.upper()}.md").read_text(encoding="utf-8").split("\n", 1)[1])
 
 st.subheader("Unusual readings")
 odd = predict_air.unusual(hours)

@@ -36,7 +36,7 @@ class Place:
 @lru_cache
 def known(city_id: str) -> dict[str, Place]:
     """Names to suggest while someone types: neighbourhoods first, then stations and hospitals."""
-    data = json.loads((ROOT / f"maps/{city_id}_places.json").read_text())
+    data = json.loads((ROOT / f"maps/{city_id}_places.json").read_text(encoding="utf-8"))
     out = {n: Place(n, "Neighbourhood or locality, from OpenStreetMap", y, x) for n, y, x in data["names"]}
     for kind, word in (("station", "station"), ("hospital", "hospital or clinic")):
         for k, n, y, x in data["marks"]:
@@ -44,7 +44,7 @@ def known(city_id: str) -> dict[str, Place]:
                 label = n if word.split()[0] in n.lower() else f"{n} ({word})"
                 out.setdefault(label, Place(n, f"{word.capitalize()}, from OpenStreetMap", y, x))
     first = {}
-    for name, same in yaml.safe_load((ROOT / "config/names.yaml").read_text())[city_id].items():
+    for name, same in yaml.safe_load((ROOT / "config/names.yaml").read_text(encoding="utf-8"))[city_id].items():
         at = (same[0], same[1]) if isinstance(same, list) else (out[same].latitude, out[same].longitude)
         first[name] = Place(name, f"{name}, from OpenStreetMap", *at)
     return first | {k: v for k, v in out.items() if k not in first}

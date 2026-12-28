@@ -36,9 +36,9 @@ def kind(t: dict) -> str | None:
 
 
 def build(folder: Path, city) -> None:
-    cells = {f["id"] for f in json.loads((ROOT / f"maps/{city.id}_flood.geojson").read_text())["features"]}
+    cells = {f["id"] for f in json.loads((ROOT / f"maps/{city.id}_flood.geojson").read_text(encoding="utf-8"))["features"]}
     found, names = defaultdict(list), []
-    for e in json.loads((folder / f"{city.id}.json").read_text()):
+    for e in json.loads((folder / f"{city.id}.json").read_text(encoding="utf-8")):
         t, at = e.get("tags", {}), e.get("center", e)
         k = kind(t)
         if not k or "lat" not in at:

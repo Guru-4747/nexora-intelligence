@@ -10,6 +10,7 @@ from nexora.ml import predict, predict_air
 
 SOURCES = {"metar": "Airport reports", "open_meteo": "Open-Meteo", "openaq": "OpenAQ latest readings", "openaq_hours": "OpenAQ hourly averages"}
 SAVED, MISSED, NOT_YET = 1, 0, -1
+SINCE = pd.Timestamp("2026-12-27T13:00Z")   # the first automatic hourly run. Earlier ones were started by hand
 RUN_DONE = 40   # minutes past the hour by which that hour's run (at :17 UTC) has finished
 
 
@@ -48,7 +49,7 @@ def hours(df: pd.DataFrame, now: pd.Timestamp, back: int = 48) -> pd.DataFrame:
     for source in SOURCES:
         saved = df.loc[df["source"] == source, "retrieved_at"].dt.floor("h")
         if len(saved):
-            out.loc[source] = np.where(grid.isin(saved), SAVED, np.where(grid < saved.min(), NOT_YET, MISSED))
+            out.loc[source] = np.where(grid.isin(saved), SAVED, np.where(grid < max(saved.min(), SINCE), NOT_YET, MISSED))
     return out
 
 

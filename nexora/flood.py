@@ -22,17 +22,17 @@ REASONS = {
 
 @lru_cache
 def shapes(city_id: str) -> dict:
-    return json.loads((ROOT / f"maps/{city_id}_flood.geojson").read_text())
+    return json.loads((ROOT / f"maps/{city_id}_flood.geojson").read_text(encoding="utf-8"))
 
 
 @lru_cache
 def info(city_id: str) -> dict:
-    return json.loads((ROOT / f"maps/{city_id}_flood.json").read_text())
+    return json.loads((ROOT / f"maps/{city_id}_flood.json").read_text(encoding="utf-8"))
 
 
 @lru_cache
 def settings() -> dict:
-    return yaml.safe_load((ROOT / "config/flood.yaml").read_text())
+    return yaml.safe_load((ROOT / "config/flood.yaml").read_text(encoding="utf-8"))
 
 
 @lru_cache

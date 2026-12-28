@@ -20,7 +20,7 @@ KEEP = ("highway", "name", "name:en", "ref", "oneway", "junction", "maxspeed", "
 
 def area(city) -> tuple[float, float, float, float]:
     """The box around the city's flood map, with a margin so detours can leave it."""
-    ring = [p for f in json.loads((ROOT / f"maps/{city.id}_flood.geojson").read_text())["features"]
+    ring = [p for f in json.loads((ROOT / f"maps/{city.id}_flood.geojson").read_text(encoding="utf-8"))["features"]
             for p in f["geometry"]["coordinates"][0]]
     x, y = [p[0] for p in ring], [p[1] for p in ring]
     return min(y) - 0.02, min(x) - 0.02, max(y) + 0.02, max(x) + 0.02

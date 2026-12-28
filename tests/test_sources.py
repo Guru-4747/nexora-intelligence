@@ -15,7 +15,7 @@ def pick(records, metric, place):
 
 
 def test_metar_reads_real_report(cities, now):
-    recs = metar.parse(json.loads((FIX / "metar.json").read_text()), cities, now)
+    recs = metar.parse(json.loads((FIX / "metar.json").read_text(encoding="utf-8")), cities, now)
     t = pick(recs, "temperature", "bengaluru")
     assert (t.value, t.unit, t.data_type) == (26, "°C", DataType.OBSERVED)
     assert t.observed_at.isoformat() == "2026-12-27T09:00:00+00:00"

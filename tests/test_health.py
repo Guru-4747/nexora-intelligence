@@ -9,7 +9,7 @@ from nexora import health, http, live, store
 from nexora.ml import train, train_air
 from tests.test_core import rec
 
-NOW = pd.Timestamp("2026-12-28T13:50Z")
+NOW = pd.Timestamp("2026-12-30T13:50Z")
 
 
 def run_at(*hours_ago, source="open_meteo", **kw):

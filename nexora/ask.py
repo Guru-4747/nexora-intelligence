@@ -117,7 +117,7 @@ def other_city(text: str) -> str:
 
 @lru_cache
 def _names(city: str) -> tuple:
-    everyday = yaml.safe_load((ROOT / "config/names.yaml").read_text())[city]
+    everyday = yaml.safe_load((ROOT / "config/names.yaml").read_text(encoding="utf-8"))[city]
     return tuple(everyday) + tuple(maps.names(city))
 
 

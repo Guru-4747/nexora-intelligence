@@ -82,7 +82,7 @@ def test_one_failed_source_does_not_stop_the_rest(monkeypatch):
     out = collector.run()
     assert [out[n]["state"] for n in ("metar", "open_meteo", "openaq")] == ["failed", "ok", "skipped"]
     assert len(store.load()) == 1
-    saved = json.loads((config.data_dir() / "status.json").read_text())
+    saved = json.loads((config.data_dir() / "status.json").read_text(encoding="utf-8"))
     assert saved["metar"]["last_success"] is None
 
 

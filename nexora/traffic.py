@@ -51,7 +51,7 @@ def used() -> int:
     """Requests made this month from this computer."""
     path = data_dir() / "tomtom_requests.json"
     try:
-        return int(json.loads(path.read_text()).get(f"{datetime.now(timezone.utc):%Y-%m}", 0))
+        return int(json.loads(path.read_text(encoding="utf-8")).get(f"{datetime.now(timezone.utc):%Y-%m}", 0))
     except (OSError, ValueError, AttributeError):
         return 0
 

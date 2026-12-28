@@ -27,7 +27,7 @@ SCORE_LEGEND = [(RAMP[0], "Score 0 to 20"), (RAMP[2], "Around 40"), (RAMP[3], "A
 
 @lru_cache
 def places(city_id: str) -> dict:
-    return json.loads((ROOT / f"maps/{city_id}_places.json").read_text())
+    return json.loads((ROOT / f"maps/{city_id}_places.json").read_text(encoding="utf-8"))
 
 
 @lru_cache

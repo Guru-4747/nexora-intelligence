@@ -20,7 +20,7 @@ HEAT_LIMIT = (110 - 32) / 1.8  # the published heat index chart stops at 110 °F
 
 @lru_cache
 def settings() -> dict:
-    return yaml.safe_load((ROOT / "config/scenarios.yaml").read_text())
+    return yaml.safe_load((ROOT / "config/scenarios.yaml").read_text(encoding="utf-8"))
 
 
 def rain_hours(hourly: pd.Series, now: pd.Timestamp, percent: float, extra_mm: float, hours: int) -> pd.Series:

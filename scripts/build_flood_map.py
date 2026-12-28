@@ -145,7 +145,7 @@ def listed(city: str, folder: Path) -> tuple[pd.DataFrame, dict]:
     if path.exists():
         df = pd.read_csv(path)
         df["severe"] = False
-        source = json.loads((ROOT / "maps/lists/sources.json").read_text())[city]
+        source = json.loads((ROOT / "maps/lists/sources.json").read_text(encoding="utf-8"))[city]
         return df.assign(cell=[h3.latlng_to_cell(a, b, RES) for a, b in zip(df["lat"], df["lon"])]), source
     return pd.DataFrame(columns=["lat", "lon", "severe", "cell"]), {}
 
@@ -154,16 +154,16 @@ def build(folder: Path, city: str) -> None:
     global M
     centre = next(c for c in load_cities() if c.id == city)
     M = np.array([110574.0, 111320 * np.cos(np.radians(centre.latitude))])
-    osm = json.loads((folder / "osm.json").read_text())
+    osm = json.loads((folder / "osm.json").read_text(encoding="utf-8"))
     if city in BOUNDARY:
-        cells = city_cells(json.loads((folder / "areas.json").read_text()), BOUNDARY[city])
+        cells = city_cells(json.loads((folder / "areas.json").read_text(encoding="utf-8")), BOUNDARY[city])
     else:
         disk = h3.grid_disk(h3.latlng_to_cell(centre.latitude, centre.longitude, RES), 20)
         cells = [c for c in disk if h3.great_circle_distance(
             h3.cell_to_latlng(c), (centre.latitude, centre.longitude)) <= CIRCLE_KM]
     df = terrain(folder, osm, cells)
     df = df[df["land"] >= 0.3]
-    weights = yaml.safe_load((ROOT / "config/flood.yaml").read_text())["weights"]
+    weights = yaml.safe_load((ROOT / "config/flood.yaml").read_text(encoding="utf-8"))["weights"]
     rank = pd.DataFrame({"low": df["below_m"], "above_drain": -df["above_drain_m"], "near_drain": -df["drain_m"],
                          "upstream": df["upstream_km2"]}).rank(pct=True)
     raw = sum(rank[k] * w for k, w in weights.items())
