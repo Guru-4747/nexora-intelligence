@@ -60,7 +60,8 @@ def test_page(github):
     at = show("views/health.py")
     assert cards(at) == {"Airport reports": "Working", "Open-Meteo": "Failed", "OpenAQ latest readings": "Skipped"}
     text = " ".join(m.value for m in at.markdown)
-    assert "Missed:" in text and "not answering" in text and "Not every source" in at.warning[0].value
+    listed = " ".join(str(h.proto) for h in at.get("html"))
+    assert "Missed:" in listed and "not answering" in text and "Not every source" in at.warning[0].value
 
 
 def test_page_offline():

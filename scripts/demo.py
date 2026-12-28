@@ -88,7 +88,7 @@ def film(page) -> None:
         settle()
 
     # 1. Live values
-    go("", "Air quality")
+    go("", "Where the readings come from")
     map_ready()
     say("Every value shows where it came from, when it was measured, and how old it is.")
     with Film("1-live"):
@@ -97,7 +97,17 @@ def film(page) -> None:
         to(page.get_by_text("Where the readings come from"))
         say("Airport reports and air-quality stations, on a street map.", 6)
 
+    # All six cities
+    go("cities", "Side by side")
+    map_ready()
+    say("Six cities side by side: temperature, air quality, rain and how much data arrived.")
+    with Film("1b-cities"):
+        time.sleep(6)
+        to(page.get_by_text("Side by side"))
+        time.sleep(4)
+
     # 2. No data is said plainly
+    go("", "Where the readings come from")
     city("Salem")
     say("Salem has no air-quality station. The app says so instead of guessing.")
     with Film("2-salem"):

@@ -27,12 +27,14 @@ Every step is in the [build plan](docs/PLAN.md).
 
 ## What the app shows
 
-- **City Overview:** weather and air-quality cards that refresh every minute, a station map and all six cities side by side
+- **One dark dashboard:** cards with 24-hour trend lines, a notices list built from the app's own data, and maps in 2D, 3D or satellite view
+- **Cities:** all six on one map and side by side, with how much data each one received
+- **City Overview:** weather and air-quality cards that refresh every minute, and a station map
 - **Find a place:** search an area or landmark to see everything known about that spot: weather now and for 24 hours, the nearest air-quality stations, AQI, PM2.5 forecast, the airport ML forecast and the flood score, with distances
 - **Air quality:** India's AQI from 24-hour averages, PM2.5 hour by hour, a forecast for every city with stations, and unusual readings
 - **Weather:** seven days of measured temperature and up to three days of forecast
 - **Flood map:** areas of every city ranked by how easily water could collect, with reasons. Bengaluru's is checked against reported points; the others are experimental
-- **Scenario Lab:** type what you want to try, such as "100 mm rain in Bellandur for 6 hours", or use sliders. An animated map plays it hour by hour, with the places to watch named. Compare the result with today, for the city or one place. Everything is marked Simulated
+- **Scenario Lab:** type what you want to try, such as "100 mm rain in Bellandur for 6 hours", or use sliders. Two maps, today and your scenario, play it hour by hour side by side, with the places to watch named. Compare the result with today, for the city or one place. Everything is marked Simulated
 - **Routes and closures:** pick From and To, with suggestions as you type, to see the quickest way, another way, the areas passed and which are flood-prone. Or type "close Outer Ring Road near Bellandur" to see the way round, the extra time and which journeys are affected, for all six cities. Times use assumed speeds, not live traffic
 - **Live speeds (own computer only):** current speed against empty-road speed on ten major roads, from TomTom. Needs a free `TOMTOM_API_KEY` in `.env`. TomTom's free plan is for your own testing and bans storing results, so the public app doesn't show this and nothing is saved
 - **Maps:** every map shows streets, shops, hospitals and landmarks from OpenStreetMap, suggests places as you type in its search box, and explains any spot you click
@@ -225,6 +227,7 @@ To collect on your own computer instead: `python -m nexora.collector --every 60`
 | `nexora/library.py`, `config/guidance.yaml` | Published advice, helplines and the search over them |
 | `nexora/report.py` | The PDF city report |
 | `app.py`, `views/` | The Streamlit app and its pages |
+| `nexora/look.py`, `assets/` | Colours, cards, the top bar and our own drawings |
 | `nexora/health.py` | What the collector saved and missed |
 | `scripts/demo.py` | Films the demo video. Run `demo-video` from the Actions tab |
 | `scripts/live_check.py` | Tries every live source and page. Runs from the Actions tab |
@@ -239,6 +242,7 @@ To collect on your own computer instead: `python -m nexora.collector --every 60`
 
 Weather: Aviation Weather Center (NOAA) and [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
 Air quality: [OpenAQ](https://openaq.org/) and its data providers.
+Satellite view: [Sentinel-2 cloudless](https://s2maps.eu) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017), CC BY 4.0.
 
 NEXORA INTELLIGENCE is an educational prototype. Its values are not official
 warnings or emergency instructions.

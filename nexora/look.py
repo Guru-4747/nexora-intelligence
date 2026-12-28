@@ -65,7 +65,7 @@ h3{font-size:1.08rem!important;padding:.35rem 0 .2rem!important}
 [class*="st-key-tile-"] [data-testid=stMetricValue]{font-size:1.65rem;font-weight:700;color:#fff;line-height:1.25}
 [class*="st-key-tile-"] [data-testid=stMetricLabel]{color:#dbe8ff}
 [class*="st-key-tile-"] [data-testid=stMetricIcon]{color:var(--tone);font-size:1.5rem;filter:drop-shadow(0 0 6px var(--tone))}
-[class*="st-key-tile-"] [data-testid=stElementContainer]:has(.nx-spark){position:absolute;right:.9rem;top:.8rem;width:42%;z-index:0;pointer-events:none}
+[class*="st-key-tile-"] [data-testid=stElementContainer]:has(.nx-spark){position:absolute;right:.9rem;top:.8rem;width:min(38%,9rem);z-index:0;pointer-events:none}
 .nx-spark{display:block;width:100%;height:3.4rem;overflow:visible;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--tone) 70%,transparent))}
 .nx-ico{width:1.05rem;height:1.05rem}
 [class*="st-key-panel-"]{padding:1rem 1.1rem 1.1rem!important;border-radius:1rem!important;border:1px solid var(--line)!important;background:linear-gradient(180deg,#0a1a3b,#06112a)!important;box-shadow:0 0 0 1px #2f7bff1f,0 10px 30px #00000059}
@@ -91,9 +91,8 @@ button[kind=secondary]:hover{border-color:#5aa2ff;color:#fff}
 [data-testid=stChatMessage]{background:#0a1a3b;border:1px solid var(--line);border-radius:1rem;padding:1rem}
 [data-testid=stAlert]{border-radius:.9rem}
 a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #7ff0ff!important;outline-offset:2px}
-h5 small,h5 small *{color:var(--soft)!important;font-weight:400!important}
-[data-testid=stColumn]:has(>div>.st-key-ask-side),[data-testid=stColumn]:has(.st-key-ask-side)>div{align-self:stretch;height:100%}
-.st-key-ask-side{position:sticky;top:1rem}
+h5 small,h5 small *,h5 [data-heading-text]>span:not([role=img]),h5 [data-heading-text]>span:not([role=img]) *{color:var(--soft)!important;font-weight:400!important}
+@media (min-width:901px){[data-testid=stLayoutWrapper]:has(>.st-key-ask-side){position:sticky;top:1rem}}
 
 /* small pieces of our own */
 .nx-list{display:grid;gap:.65rem}
@@ -116,6 +115,7 @@ h5 small,h5 small *{color:var(--soft)!important;font-weight:400!important}
 .nx-flow div{position:relative;border:1px solid var(--c,#2a57a6);border-radius:.9rem;background:#081a3c;padding:.75rem .85rem;color:#dfeaff;font-size:.86rem;line-height:1.4}
 .nx-flow div b{display:block;color:#fff;font-size:.96rem;margin-bottom:.25rem}
 .nx-flow div:not(:last-child)::after{content:"→";position:absolute;right:-1.35rem;top:50%;translate:0 -50%;color:#5aa2ff;font-size:1.2rem}
+@media (max-width:640px){.nx-when{display:none}.st-key-topbar{gap:.6rem}.st-key-topbar>*{flex-grow:1}.nx-pill{width:100%;justify-content:center}}
 @media (max-width:900px){.nx-flow{grid-template-columns:1fr}.nx-flow div:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-1.55rem;translate:50% 0}[data-testid=stMainBlockContainer]{padding:3.2rem .9rem 2rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 """
@@ -238,8 +238,8 @@ def _pills(city: City) -> None:
         state = badge("metar", a.iloc[-1]["observed_at"])
         words = f"{state} data, {age_text(a.iloc[-1]['observed_at'])}"
     color = {"Live": TONES["green"], "Delayed": TONES["amber"]}.get(state, "#8a9bbd")
-    st.html(f'<div class="nx-pills"><span class="nx-pill">{CALENDAR}{local:%b} {local.day}, {local.year}</span>'
-            f'<span class="nx-pill">{CLOCK}{local:%I:%M %p} (IST)</span><span class="nx-pill" style="--c:{color}"><i></i>{words}</span></div>')
+    st.html(f'<div class="nx-pills"><span class="nx-pill nx-when">{CALENDAR}{local:%b} {local.day}, {local.year}</span>'
+            f'<span class="nx-pill nx-when">{CLOCK}{local:%I:%M %p} (IST)</span><span class="nx-pill" style="--c:{color}"><i></i>{words}</span></div>')
 
 
 def topbar() -> City:
