@@ -73,7 +73,7 @@ function start() {
   const map = window.nexoraMap = new maplibregl.Map({
     container: "map", style: D.style, center: saved ? saved.c : D.center, zoom: saved ? saved.z : D.zoom,
     minZoom: 7, cooperativeGestures: true, attributionControl: { compact: true } })
-  if (!saved && D.bounds) map.fitBounds(D.bounds, { padding: D.play || D.lines ? { top: 65, bottom: 110, left: 50, right: 60 } : 50, animate: false, maxZoom: 14 })
+  if (!saved && D.bounds) map.fitBounds(D.bounds, { padding: D.play || D.lines ? { top: 65, bottom: 110, left: 50, right: D.pins ? 150 : 60 } : 50, animate: false, maxZoom: 14 })
   map.on("moveend", () => { try { sessionStorage.setItem(store, JSON.stringify({ c: map.getCenter().toArray(), z: map.getZoom() })) } catch (e) {} })
   map.addControl(new maplibregl.NavigationControl(), "top-right")
   map.addControl(new maplibregl.FullscreenControl({ container: $("wrap") }), "top-right")

@@ -114,6 +114,10 @@ def search(text: str, city) -> tuple[list[Place], bool]:
         return _near([point], city), False
     if text.lower() in _lower(city.id):   # one of our own suggestions, so no need to ask anyone
         return [_lower(city.id)[text.lower()]], False
+    if len(text) >= 3:   # a half-typed name means our first suggestions, not a far-off match for those letters
+        begun = [p for k, p in _lower(city.id).items() if k.startswith(text.lower())]
+        if begun:
+            return begun[:5], False
 
     def ask():
         try:

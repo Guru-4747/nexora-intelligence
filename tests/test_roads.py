@@ -137,3 +137,8 @@ def test_page_explains_unknown_roads_and_places(finds):
     assert "nearest main road" in at.warning[0].value
     choose(at, "roads-place-bengaluru", "nowhere").run()
     assert "Nothing called" in at.warning[0].value and not at.exception
+
+
+def test_a_half_typed_name_takes_the_first_suggestion():
+    city = next(c for c in load_cities() if c.id == "bengaluru")
+    assert places.search("bell", city)[0][0].name == "Bellandur" and places.search("white", city)[0][0].name == "Whitefield"

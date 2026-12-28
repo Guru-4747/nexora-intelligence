@@ -133,6 +133,7 @@ This is the main differentiator. Build the calculations with sliders first; type
 
 - [x] Download the road network from OpenStreetMap. All six cities fit once simplified (22 MB in total), so it is not limited to one district
 - [x] Build the road-closure scenario: remove a road, find the new quickest path, compare distance and time
+- [x] Added: a route between any two places with a second way, and suggestions while typing on every page
 - [x] Added: typed closures, your own trip, "every road in the area" as in a flood, and cars driving both routes on the map
 - [ ] Read TomTom’s storage and display terms, then register for the free key
 - [ ] Pick 10 major roads and show current speed against free-flow speed every 30 minutes

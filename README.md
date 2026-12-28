@@ -30,8 +30,8 @@ Every step is in the [build plan](docs/PLAN.md).
 - **Weather:** seven days of measured temperature and up to three days of forecast
 - **Flood map:** areas of every city ranked by how easily water could collect, with reasons. Bengaluru's is checked against reported points; the others are experimental
 - **Scenario Lab:** type what you want to try, such as "100 mm rain in Bellandur for 6 hours", or use sliders. An animated map plays it hour by hour, with the places to watch named. Compare the result with today, for the city or one place. Everything is marked Simulated
-- **Road closures:** type "close Outer Ring Road near Bellandur" to see the way round, the extra time and which journeys are affected, for all six cities. Times use assumed speeds, not live traffic
-- **Maps:** every map shows streets, shops, hospitals and landmarks from OpenStreetMap, can be searched, and explains any spot you click
+- **Routes and closures:** pick From and To, with suggestions as you type, to see the quickest way, another way, the areas passed and which are flood-prone. Or type "close Outer Ring Road near Bellandur" to see the way round, the extra time and which journeys are affected, for all six cities. Times use assumed speeds, not live traffic
+- **Maps:** every map shows streets, shops, hospitals and landmarks from OpenStreetMap, suggests places as you type in its search box, and explains any spot you click
 - **ML forecast:** the next 24 hours at each airport, corrected by a model, with its live and long-term accuracy
 
 If a source is down, the app says so and shows the last saved values with their real age.

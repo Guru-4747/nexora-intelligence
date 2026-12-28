@@ -33,7 +33,7 @@ if not found:
                 "Check the spelling, or pick another city in the sidebar.")
     st.stop()
 place = found[0] if len(found) == 1 else st.selectbox(
-    "Which one?", found, format_func=lambda p: p.detail, key=f"pick-{city.id}-{text}")
+    "Which one?", found, format_func=lambda p: p.detail if p.detail.startswith(p.name) else f"{p.name}: {p.detail}", key=f"pick-{city.id}-{text}")
 
 st.header(place.name)
 st.caption(place.detail)
