@@ -29,7 +29,8 @@ Every step is in the [build plan](docs/PLAN.md).
 - **Air quality:** India's AQI from 24-hour averages, PM2.5 hour by hour, a forecast for every city with stations, and unusual readings
 - **Weather:** seven days of measured temperature and up to three days of forecast
 - **Flood map:** areas of every city ranked by how easily water could collect, with reasons. Bengaluru's is checked against reported points; the others are experimental
-- **Scenario Lab:** change the rain, heat, pollution or wind and compare the result with today, for the city or one place. Everything is marked Simulated
+- **Scenario Lab:** type what you want to try, such as "100 mm rain in Bellandur for 6 hours", or use sliders. An animated map plays it hour by hour, with the places to watch named. Compare the result with today, for the city or one place. Everything is marked Simulated
+- **Maps:** every map shows streets, shops, hospitals and landmarks from OpenStreetMap, can be searched, and explains any spot you click
 - **ML forecast:** the next 24 hours at each airport, corrected by a model, with its live and long-term accuracy
 
 If a source is down, the app says so and shows the last saved values with their real age.

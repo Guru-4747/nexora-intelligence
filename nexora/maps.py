@@ -148,5 +148,5 @@ def show(city, height: int = 600, **kw) -> None:
     components.html(html(city, **kw), height=height)
 
 
-HELP = ("Zoom in to see streets, shops, schools and temples. Click any of them for its name and what we know about "
+HELP = ("Zoom in with the + button, or with ⌘ or Ctrl and scroll, to see streets, shops, schools and temples. Click any of them for its name and what we know about "
         "that area, or search inside the map. Your search there goes to Komoot's Photon.")

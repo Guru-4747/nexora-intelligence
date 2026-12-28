@@ -82,6 +82,9 @@ with sync_playwright() as p:
         f.evaluate("window.nexoraMap.triggerRepaint()")
         page.wait_for_timeout(2500)
         shot("flood-search")
+        f.evaluate("window.nexoraMap.panBy([0, -120], {animate: false})")
+        page.wait_for_timeout(3000)
+        shot("flood-search-moved")
         print("search map canvas", f.evaluate("(() => { const c = window.nexoraMap.getCanvas(); return [c.width, c.height, window.nexoraMap.areTilesLoaded()] })()"))
 
     def place():

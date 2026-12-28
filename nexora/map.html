@@ -29,7 +29,7 @@
   .pin b { width: 24px; height: 24px; border-radius: 12px; background: #b3261e; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px #0008;
            display: flex; align-items: center; justify-content: center; font-size: 12px }
   .pin span { background: #fff; border-radius: 4px; padding: 1px 5px; font-weight: 600; font-size: 12px; box-shadow: 0 1px 3px #0006; white-space: nowrap }
-  .maplibregl-popup-content { max-height: 260px; overflow: auto; font: 13px/1.45 "Source Sans Pro", system-ui, sans-serif; padding: 12px 26px 12px 14px }
+  .maplibregl-popup-content { font: 13px/1.45 "Source Sans Pro", system-ui, sans-serif; padding: 12px 26px 12px 14px }
   .maplibregl-popup-content strong { font-size: 15px }
   .maplibregl-popup-content p { margin: 2px 0 }
   #fail { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 20px; text-align: center }
@@ -62,7 +62,7 @@ function start() {
   try { saved = JSON.parse(sessionStorage.getItem(store)) } catch (e) {}
   const map = window.nexoraMap = new maplibregl.Map({
     container: "map", style: D.style, center: saved ? saved.c : D.center, zoom: saved ? saved.z : D.zoom,
-    minZoom: 7, cooperativeGestures: false, attributionControl: { compact: true } })
+    minZoom: 7, cooperativeGestures: true, attributionControl: { compact: true } })
   if (!saved && D.bounds) map.fitBounds(D.bounds, { padding: 50, animate: false, maxZoom: 14 })
   map.on("moveend", () => { try { sessionStorage.setItem(store, JSON.stringify({ c: map.getCenter().toArray(), z: map.getZoom() })) } catch (e) {} })
   map.addControl(new maplibregl.NavigationControl(), "top-right")
@@ -105,8 +105,8 @@ function start() {
     if (D.marks) {
       map.addSource("marks", { type: "geojson", data: { type: "FeatureCollection", features: D.marks.map(m => ({
         type: "Feature", properties: { k: m[0], n: m[1], t: LAND[m[0]][1] }, geometry: { type: "Point", coordinates: [m[3], m[2]] } })) } })
-      map.addLayer({ id: "marks", type: "circle", source: "marks", minzoom: 11.5, paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 11.5, 3, 14, 8], "circle-stroke-color": "#fff", "circle-stroke-width": 1,
+      map.addLayer({ id: "marks", type: "circle", source: "marks", minzoom: 12.5, paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 12.5, 3, 14, 8], "circle-stroke-color": "#fff", "circle-stroke-width": 1,
         "circle-color": ["match", ["get", "k"], "hospital", LAND.hospital[0], "station", LAND.station[0], LAND.underpass[0]] } })
       map.addLayer({ id: "mark-names", type: "symbol", source: "marks", minzoom: 13, layout: {
         "text-field": ["get", "n"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1], "text-anchor": "top",

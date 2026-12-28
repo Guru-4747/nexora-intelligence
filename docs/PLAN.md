@@ -124,6 +124,7 @@ This is the main differentiator. Build the calculations with sliders first; type
 - [x] Show baseline and scenario maps side by side, with the number of cells that changed band. Air and heat use tables and charts instead of maps
 - [x] Show prevention, impact and recovery advice as written checklists with sources. Never invent a “reduces risk by X%” figure
 - [x] Added: a wind and rain scenario that runs each city's PM2.5 model twice, with a warning outside the weather it learned from
+- [x] Added: typed scenarios (plain rules, no AI or key), an animated map by the hour, and named places with hospitals, stations, schools and underpasses
 - [x] Label every output Simulated, and show “Unavailable” with the missing data when a scenario cannot run
 
 **Done when:** the same inputs always give the same result, and a 0% change returns exactly the baseline.
