@@ -1,11 +1,10 @@
 """Records the captioned demo video of the running app: python scripts/demo.py OUTPUT_FOLDER
 
-Needs a screen of 1920 by 960 (Xvfb is fine), ffmpeg and Playwright. Each scene is loaded first and filmed after, so
+Needs a screen of 1920 by 1080 (Xvfb is fine), ffmpeg and Playwright. Each scene is loaded first and filmed after, so
 the video has no waiting. The app on screen is the real one, with live data.
 """
 import subprocess
 import sys
-import textwrap
 import time
 from pathlib import Path
 
@@ -15,12 +14,13 @@ OUT, URL = Path(sys.argv[1]), "http://localhost:8501"
 OUT.mkdir(parents=True, exist_ok=True)
 CAPTION, FONT = OUT / "caption.txt", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 ENCODE = ["-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-video_track_timescale", "15360"]
-scenes = []
+scenes, top = [], 0   # top: height of the browser's own bar, which is not filmed
 
 
 def say(text: str, seconds: float = 0) -> None:
     new = CAPTION.with_suffix(".new")
-    new.write_text("\n".join(textwrap.wrap(text, 84)))
+    assert len(text) <= 98, f"too long for one line: {text}"
+    new.write_text(text)
     new.replace(CAPTION)
     if seconds:
         time.sleep(seconds)
@@ -33,9 +33,9 @@ class Film:
         self.path, self.part = OUT / f"{name}.mp4", OUT / f"{name}.part.mp4"
 
     def __enter__(self):
-        style = f"drawtext=fontfile={FONT}:textfile={CAPTION}:reload=1:fontcolor=white:fontsize=34:line_spacing=8:x=(w-text_w)/2:y=960+(120-text_h)/2"
+        style = f"drawtext=fontfile={FONT}:textfile={CAPTION}:reload=1:fontcolor=white:fontsize=33:x=(w-text_w)/2:y=960+(120-text_h)/2"
         self.run = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "x11grab", "-draw_mouse", "0", "-framerate", "30", "-video_size", "1920x960",
-                                     "-i", ":99", "-vf", f"pad=1920:1080:0:0:color=0x10231e,{style}", *ENCODE, str(self.part)], stdin=subprocess.PIPE)
+                                     "-i", f":99+0,{top}", "-vf", f"pad=1920:1080:0:0:color=0x10231e,{style}", *ENCODE, str(self.part)], stdin=subprocess.PIPE)
         time.sleep(0.6)
 
     def __exit__(self, kind, *_):
@@ -46,12 +46,13 @@ class Film:
 
 
 def card(name: str, title: str, lines: str, seconds: float) -> None:
-    a, b = OUT / f"{name}-a.txt", OUT / f"{name}-b.txt"
-    a.write_text(title)
-    b.write_text(lines)
+    def draw(text, i, y, size, color, bold=""):
+        file = OUT / f"{name}-{i}.txt"
+        file.write_text(text)
+        return f"drawtext=fontfile={FONT.replace('Sans.', f'Sans{bold}.')}:textfile={file}:fontcolor={color}:fontsize={size}:x=(w-text_w)/2:y={y}"
+    words = ",".join([draw(title, 0, 380, 84, "white", "-Bold"), *(draw(x, i, 500 + 62 * i, 38, "0xbfe8dc") for i, x in enumerate(lines.split("\n"), 1) if x)])
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"color=0x10231e:s=1920x1080:r=30:d={seconds}", "-vf",
-                    f"drawtext=fontfile={FONT.replace('Sans.', 'Sans-Bold.')}:textfile={a}:fontcolor=white:fontsize=84:x=(w-text_w)/2:y=380,"
-                    f"drawtext=fontfile={FONT}:textfile={b}:fontcolor=0xbfe8dc:fontsize=38:line_spacing=18:x=(w-text_w)/2:y=540", *ENCODE, str(OUT / f"{name}.mp4")], check=True)
+                    words, *ENCODE, str(OUT / f"{name}.mp4")], check=True)
     scenes.append(OUT / f"{name}.mp4")
 
 
@@ -98,7 +99,7 @@ def film(page) -> None:
 
     # 2. No data is said plainly
     city("Salem")
-    say("Salem has no air-quality station. The app says so, and never fills the gap with a guess.")
+    say("Salem has no air-quality station. The app says so instead of guessing.")
     with Film("2-salem"):
         to(page.get_by_role("heading", name="Air quality"))
         time.sleep(7)
@@ -114,7 +115,7 @@ def film(page) -> None:
         to(page.get_by_text("The last 7 days, scored live"))
         say("It is scored live against what really happened.", 5)
         to(page.get_by_text("The full test"))
-        say("On 20,812 hours it had never seen, it missed by 0.87 °C. The raw forecast missed by 1.31 °C.", 8)
+        say("On 20,812 unseen hours it missed by 0.87 °C on average. The raw forecast missed by 1.31 °C.", 8)
 
     # 4. Scenario Lab
     go("scenario", "What people can do")
@@ -129,7 +130,7 @@ def film(page) -> None:
         time.sleep(4)
     frame_box, frame = map_ready()
     with Film("4-lab-map"):
-        say("Rain falls hour by hour, and areas darken where water could collect. This ranks land. It is not a flood forecast.")
+        say("Areas darken where water could collect. This ranks land. It is not a flood forecast.")
         to(frame_box, 30)
         time.sleep(2)
         frame.click("#go")
@@ -151,7 +152,7 @@ def film(page) -> None:
 
     # 6. The assistant
     go("ask", "Try one of these")
-    say("Or just ask. Fixed rules read the question, and every number comes from the app's own data.")
+    say("Or just ask. Every number in the answer comes from the app's own data.")
     box = page.get_by_placeholder("For example: will it rain")
     with Film("6-ask"):
         box.press_sequentially("What if Bellandur gets 80 mm of rain?", delay=55)
@@ -166,14 +167,14 @@ def film(page) -> None:
 
     # 7. Report and data health
     go("report", "Make the report")
-    say("One press makes a PDF report with a flood map, official advice, helplines and sources.")
+    say("One press makes a PDF report with a flood map, advice, helplines and sources.")
     with Film("7-report"):
         time.sleep(2)
         page.get_by_role("button", name="Make the report").click()
         page.get_by_text("Ready.").wait_for(timeout=60_000)
         time.sleep(4)
     go("health", "How good the models are")
-    say("Data health: every hour the collector saved, every hour it missed, and every model's test score.")
+    say("Data health: every hour saved, every hour missed, and every model's test score.")
     with Film("8-health"):
         time.sleep(4)
         to(page.get_by_text("The last 48 hours"))
@@ -184,10 +185,15 @@ def film(page) -> None:
 
 card("0-title", "NEXORA INTELLIGENCE", "Live weather, air quality and flood-prone areas\nfor Bengaluru, Chennai, Salem, Mumbai, Delhi and Hyderabad", 4)
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=False, args=["--kiosk", "--window-size=1920,960", "--window-position=0,0", "--hide-scrollbars", "--use-gl=angle",
+    browser = p.chromium.launch(headless=False, args=["--kiosk", "--window-size=1920,1080", "--force-device-scale-factor=1.25", "--window-position=0,0", "--hide-scrollbars", "--use-gl=angle",
                                                       "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
                                 ignore_default_args=["--enable-automation"])
     page = browser.new_context(no_viewport=True).new_page()
+    page.goto(URL)
+    seen = page.evaluate("[window.outerHeight, window.innerHeight, window.devicePixelRatio]")
+    top = round((seen[0] - seen[1]) * seen[2])
+    print("window", seen, "bar", top)
+    assert top + 960 <= 1080, "the browser's bar is too tall"
     try:
         film(page)
     except Exception:
