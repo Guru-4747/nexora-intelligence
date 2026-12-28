@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
 
-from nexora import flood, maps
+from nexora import flood, look, maps
 from nexora.config import City, load_cities
 from nexora.freshness import age_text, badge
 
@@ -26,7 +26,7 @@ def current_city() -> City:
 
 
 def is_dark() -> bool:
-    return getattr(st.context.theme, "type", None) == "dark"
+    return True   # the app has one look
 
 
 def value_text(metric: str, value: float, unit: str) -> str:
@@ -41,17 +41,31 @@ def clock(when, city: City) -> str:
     return local.strftime("%H:%M") if local.date() == today else local.strftime("%d %b, %H:%M")
 
 
-def card(column, title: str, value: str, status: str, data_type: str = "", note: str = "") -> None:
-    with column.container(border=True, height="stretch"):
-        st.metric(title, value)
-        tags = f":{STATUS_COLOR[status]}-badge[{status}]"
-        if data_type:
-            tags += f" :{TYPE_COLOR[data_type]}-badge[{TYPE[data_type]}]"
-        st.markdown(tags)
-        st.caption(note)
+LOOK = {   # colour, icon and picture for each reading
+    "temperature": ("amber", "thermostat", "city"), "humidity": ("cyan", "humidity_percentage", "water"), "wind_speed": ("blue", "air", "wind"),
+    "rain_reported": ("blue", "rainy", "rain"), "precipitation_15min": ("blue", "rainy", "rain"), "precipitation_1h": ("blue", "rainy", "rain"),
+    "pm25": ("violet", "blur_on", "haze"), "pm10": ("amber", "grain", "haze"), "no2": ("green", "local_shipping", "city"), "aqi": ("amber", "masks", "haze")}
 
 
-def reading_card(column, df: pd.DataFrame, source: str, metric: str, city: City) -> None:
+def tags(status: str = "", data_type: str = "") -> str:
+    out = f":{STATUS_COLOR[status]}-badge[{status}]" if status else ""
+    return out + (f" :{TYPE_COLOR[data_type]}-badge[{TYPE[data_type]}]" if data_type else "")
+
+
+def card(column, title: str, value: str, status: str, data_type: str = "", note: str = "", metric: str = "", chart=None) -> None:
+    metric = metric or next((k for k, v in METRIC.items() if v == title), "")
+    tone, icon, art = LOOK.get(metric, ("blue", "", ""))
+    look.tile(column, title, value, tone, icon, art, tags(status, data_type), note, chart)
+
+
+def trend(df: pd.DataFrame, source: str, metric: str, hours: int = 24) -> list[float]:
+    """The middle value of each of the last hours, oldest first, for the small line on a card."""
+    d = df[(df["source"] == source) & (df["metric"] == metric) & (df["quality_flag"] == "ok")
+           & (df["observed_at"] > pd.Timestamp.now("UTC") - pd.Timedelta(hours=hours))]
+    return d.groupby(d["observed_at"].dt.floor("h"))["value"].median().tolist() if len(d) else []
+
+
+def reading_card(column, df: pd.DataFrame, source: str, metric: str, city: City, chart=None) -> None:
     rows = df[(df["source"] == source) & (df["metric"] == metric)]
     if rows.empty:
         card(column, METRIC[metric], "No data", "Unavailable", note=f"{SOURCE[source]} has not reported")
@@ -60,7 +74,7 @@ def reading_card(column, df: pd.DataFrame, source: str, metric: str, city: City)
     value = round(r["value"]) if metric in ("humidity", "wind_speed") else r["value"]
     card(column, METRIC[metric], value_text(metric, value, r["unit"]),
          badge(source, r["observed_at"]), r["data_type"],
-         f"{r['location_name']}  \n{SOURCE[source]}, {clock(r['observed_at'], city)} ({age_text(r['observed_at'])})")
+         f"{r['location_name']}  \n{SOURCE[source]}, {clock(r['observed_at'], city)} ({age_text(r['observed_at'])})", metric, chart)
 
 
 def usable_stations(df: pd.DataFrame, metric: str) -> pd.DataFrame:
@@ -70,7 +84,7 @@ def usable_stations(df: pd.DataFrame, metric: str) -> pd.DataFrame:
               & (df["quality_flag"] == "ok") & (df["observed_at"] > cutoff)]
 
 
-def station_card(column, df: pd.DataFrame, metric: str, city: City) -> None:
+def station_card(column, df: pd.DataFrame, metric: str, city: City, chart=None) -> None:
     rows = usable_stations(df, metric)
     if rows.empty:
         card(column, METRIC[metric], "No data", "Unavailable",
@@ -84,7 +98,7 @@ def station_card(column, df: pd.DataFrame, metric: str, city: City) -> None:
               if n > 1 else rows.iloc[0]["location_name"])
     card(column, METRIC[metric], f"{rows['value'].median():.0f} {unit}", badge("openaq", typical),
          "observed", f"{spread}  \nOpenAQ, {'typically ' if n > 1 else ''}"
-                     f"{clock(typical, city)} ({age_text(typical)})")
+                     f"{clock(typical, city)} ({age_text(typical)})", metric, chart)
 
 
 def warn_if_down(down: list[str]) -> None:
@@ -125,7 +139,7 @@ def pm_points(stations: pd.DataFrame, city: City) -> list[dict]:
                        maps.pm_look(r.value)) for r in stations.itertuples()]
 
 
-PM_LEGEND = [(maps.RAMP[0], "PM2.5 up to 30"), (maps.RAMP[2], "61 to 90"), (maps.RAMP[5], "Over 250"), ("#f47230", "Airport weather")]
+PM_LEGEND = [(maps.pm_color(v)[0], t) for v, t in ((20, "PM2.5 up to 30"), (45, "31 to 60"), (75, "61 to 90"), (100, "91 to 120"), (200, "121 to 250"), (300, "Over 250"))]
 AQI_LEGEND = [(c, name) for name, c in maps.AQI_COLORS.items()]
 
 

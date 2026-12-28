@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from nexora import flood, live, maps, places, ui
+from nexora import flood, live, look, maps, places, ui
 from nexora.freshness import age_text
 
 EXAMPLES = {"bengaluru": "Bellandur", "chennai": "Velachery", "salem": "Fairlands",
@@ -26,43 +26,48 @@ if down:
     ui.warn_if_down(["open_meteo"])
 
 full = flood.settings()["full_rain_mm"]
-a, b = st.columns(2)
-with a.container(border=True, height="stretch"):
-    st.metric("Rain forecast, next 24 hours", f"{mm:.1f} mm" if covered >= 20 else "No data")
-    st.markdown(":violet-badge[Forecast]")
-    st.caption(f"Open-Meteo, city centre, downloaded {age_text(forecast['retrieved_at'].max())}" if len(forecast)
-               else "Open-Meteo has not answered")
-with b.container(border=True, height="stretch"):
-    if "score" in meta:
-        st.metric("Listed flood points in the highest fifth", f"{meta['score']['points_in_top_fifth']:.0%}")
-        st.caption(f"Chance alone would give about 20%. From {meta['points_inside']} places {meta['list']['by']} "
-                   f"listed in {meta['list']['year']}.")
-    else:
-        st.metric("Listed flood points to test against", "None found")
-        st.caption("Bengaluru's map uses the same method and was tested. That does not prove it works here.")
+a, b, c, d = st.columns(4)
+look.tile(a, "Rain forecast, next 24 hours", f"{mm:.1f} mm" if covered >= 20 else "No data", "blue", "rainy", "rain", ":violet-badge[Forecast]",
+          f"Open-Meteo, city centre, downloaded {age_text(forecast['retrieved_at'].max())}" if len(forecast) else "Open-Meteo has not answered")
+if "score" in meta:
+    look.tile(b, "Listed flood points in the highest fifth", f"{meta['score']['points_in_top_fifth']:.0%}", "green" if flood.checked(city.id) else "amber", "fact_check", "city",
+              note=f"Chance alone would give about 20%. From {meta['points_inside']} places {meta['list']['by']} listed in {meta['list']['year']}.")
+else:
+    look.tile(b, "Listed flood points to test against", "None found", "amber", "fact_check", "city",
+              note="Bengaluru's map uses the same method and was tested. That does not prove it works here.")
+look.tile(c, "Typical distance to a drain", f"{df['drain_m'].median():.0f} m", "cyan", "water", "water", note="The middle area's average distance to a drain, stream or river that OpenStreetMap shows")
+look.tile(d, "Land heights", "Copernicus 30 m", "green", "satellite_alt", "land", note="Satellite surface heights, which include some buildings and trees")
 
+wide, side = st.columns([3, 1.15])
+controls = look.panel("Map layers", "layers", where=side)
 options = ["Terrain only", "With the rain forecast"]
-choice = st.segmented_control("Show", options, default=options[0]) or options[0]
+choice = controls.segmented_control("Show", options, default=options[0]) or options[0]
 points = flood.points(city.id)
-show_points = points is not None and st.toggle(f"Show the places {meta['list']['by']} listed", value=False)
+show_points = points is not None and controls.toggle(f"Show the places {meta['list']['by']} listed", value=False)
 if choice == options[1]:
     if covered < 20:
-        st.warning("There is no complete rain forecast right now, so only the terrain is shown.")
+        controls.warning("There is no complete rain forecast right now, so only the terrain is shown.")
         choice = options[0]
     else:
         df["shown"] = flood.with_rain(df["score"], mm)
-        st.caption(f"Terrain score × rain ÷ {full:g} mm, at most the terrain score. The forecast is one value for the "
+        controls.caption(f"Terrain score × rain ÷ {full:g} mm, at most the terrain score. The forecast is one value for the "
                    "whole city, so differences between areas come from the land, not the rain. Short, intense "
                    "showers can flood roads even when the daily total is small.")
         if mm < 1:
-            st.info("Almost no rain is forecast, so every area scores close to 0.")
+            controls.info("Almost no rain is forecast, so every area scores close to 0.")
 if choice == options[0]:
     df["shown"] = df["score"]
 
 top = maps.top_areas(city.id)
-maps.show(city, shown=df["shown"], pins=top, listed=points if show_points else None, key="flood", height=660,
-          legend=[*maps.SCORE_LEGEND, *([("#f47230", "Listed flood point")] if show_points else [])])
-st.caption("Darker blue means a higher score. The red numbers mark the ten highest-ranked places. " + maps.HELP + " "
+with look.panel(f"{city.name}, flood susceptibility", "location_on", where=wide):
+    maps.show(city, shown=df["shown"], pins=top, listed=points if show_points else None, key="flood", height=660,
+              legend=[*maps.SCORE_LEGEND, *([("#f47230", "Listed flood point")] if show_points else [])])
+with controls:
+    look.scale(maps.RAMP, "0, lowest", "50", "100, highest")
+with look.panel("Highest-ranked places", "warning", "Checked map" if flood.checked(city.id) else "Experimental map", where=side):
+    look.rows([{"name": f"{i}. {r.name}", "value": r.score, "bar": r.score, "color": maps.RAMP[min(r.score // 17, 5)],
+                "note": "; ".join(flood.reasons(r, 1)).capitalize()} for i, r in enumerate(top.head(5).itertuples(), 1)])
+st.caption("Blue is a low score, then yellow, orange and red for the highest. The numbered pins mark the ten highest-ranked places. " + maps.HELP + " "
            "0 to 100 is the area's rank in the city, so 90 means it scores higher than 90% of areas. "
            "Scores can't be compared between cities.")
 

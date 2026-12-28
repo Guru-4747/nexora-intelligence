@@ -29,6 +29,10 @@ def _plain(text: str) -> str:
 class Paper(FPDF):
     title_line = ""
 
+    def __init__(self):
+        super().__init__()
+        self.kept: list[tools.Fact] = []   # every fact printed, for the CSV
+
     def footer(self):
         self.set_y(-13)
         self.set_font("Helvetica", size=8)
@@ -50,6 +54,7 @@ class Paper(FPDF):
 
     def facts(self, facts: list[tools.Fact]):
         """A table of what, value, kind and source."""
+        self.kept += facts
         self.set_font("Helvetica", size=9)
         self.set_text_color(*INK)
         self.set_draw_color(*LINE)
@@ -79,7 +84,7 @@ def _map(pdf: Paper, city: City, top: pd.DataFrame, place) -> None:
     def at(lon, lat):
         return x0 + (lon - west) / (east - west) * wide * scale, y0 + (north - lat) * scale
     for f in fs:
-        color = maps.RAMP[min(int(f["properties"]["score"] / 100 * len(maps.RAMP)), len(maps.RAMP) - 1)].lstrip("#")
+        color = maps.PAPER[min(int(f["properties"]["score"] / 100 * len(maps.PAPER)), len(maps.PAPER) - 1)].lstrip("#")
         rgb = tuple(int(color[i:i + 2], 16) for i in (0, 2, 4))
         pdf.set_fill_color(*rgb)
         pdf.set_draw_color(*rgb)
@@ -106,7 +111,16 @@ def _advice(city: City, topics: list[str]) -> list[library.Passage]:
     return [p for t in topics for p in library.search(words[t], t, city.id, 4)]
 
 
-def build(city: City, place: places.Place | None = None) -> bytes:
+SECTIONS = {"now": "Conditions now", "next": "Next 24 hours", "flood": "Flood map and ranking", "advice": "Official advice",
+            "phones": "Helplines", "models": "Model test results"}   # the sources are always printed
+
+
+def build(city: City, place: places.Place | None = None, sections=tuple(SECTIONS)) -> bytes:
+    return make(city, place, sections)[0]
+
+
+def make(city: City, place: places.Place | None = None, sections=tuple(SECTIONS)) -> tuple[bytes, list[tools.Fact]]:
+    """The PDF, and the facts printed in it."""
     made = datetime.now(timezone.utc).astimezone(ZoneInfo(city.timezone))
     where = f"{place.name}, {city.name}" if place else city.name
     pdf = Paper()
@@ -119,11 +133,12 @@ def build(city: City, place: places.Place | None = None) -> bytes:
     pdf.words(f"{where}: city report", 20, INK, "B")
     pdf.words(f"Made on {made:%A}, {made.day} {made:%B %Y at %H:%M} local time. {DISCLAIMER}", 9, SOFT)
 
-    weather, air = tools.current_weather(city, place), tools.current_air(city, place)
-    ahead, later = tools.weather_ahead(city, "hours", 24, place), tools.air_ahead(city, place)
-    limits = []
-    for title, parts, empty in (("Now", (weather, air), "No source has a recent reading."),
-                                ("Next 24 hours", (ahead, later), "No forecast is available right now.")):
+    ahead, limits, tips = tools.weather_ahead(city, "hours", 24, place), [], []
+    for key, title, parts, empty in (("now", "Now", lambda: (tools.current_weather(city, place), tools.current_air(city, place)), "No source has a recent reading."),
+                                     ("next", "Next 24 hours", lambda: (ahead, tools.air_ahead(city, place)), "No forecast is available right now.")):
+        if key not in sections:
+            continue
+        parts = parts()
         pdf.heading(title)
         facts = [f for p in parts for f in p.facts]
         if facts:
@@ -134,39 +149,53 @@ def build(city: City, place: places.Place | None = None) -> bytes:
     for x in dict.fromkeys(limits):
         pdf.words(x, 8.5, SOFT)
 
-    pdf.heading("Where water could collect", 60)
-    pdf.words("Areas ranked by the land alone: how low they are, how near a drain, and how much land drains through. It is not a flood forecast.")
-    top = maps.top_areas(city.id, KEEP)
-    if place:
-        spot = tools.flood_place(city, place)
-        pdf.words((f"{place.name} scores {spot.v['score_text']}, {spot.v['band']} for {city.name}." if "score" in spot.v else spot.limits[0]), style="B")
-    _map(pdf, city, top, place)
-    pdf.words("Darker is a higher score. The numbers are the areas below." + (f" The star is {place.name}." if place else ""), 8.5, SOFT)
-    pdf.ln(1)
-    for i, r in enumerate(top.itertuples(), 1):
-        why = "; ".join(flood.reasons(r))
-        pdf.words(f"{i}. {r.name}: {r.score} out of 100." + (f" {why[0].upper()}{why[1:]}." if why else ""), 9.5)
-    pdf.words(" ".join([flood.trust(city.id), *flood.gaps(city.id)]), 8.5, SOFT)
+    if "flood" in sections:
+        pdf.heading("Where water could collect", 60)
+        pdf.words("Areas ranked by the land alone: how low they are, how near a drain, and how much land drains through. It is not a flood forecast.")
+        top = maps.top_areas(city.id, KEEP)
+        if place:
+            spot = tools.flood_place(city, place)
+            pdf.words((f"{place.name} scores {spot.v['score_text']}, {spot.v['band']} for {city.name}." if "score" in spot.v else spot.limits[0]), style="B")
+        _map(pdf, city, top, place)
+        pdf.words("Darker is a higher score. The numbers are the areas below." + (f" The star is {place.name}." if place else ""), 8.5, SOFT)
+        pdf.ln(1)
+        for i, r in enumerate(top.itertuples(), 1):
+            why = "; ".join(flood.reasons(r))
+            pdf.words(f"{i}. {r.name}: {r.score} out of 100." + (f" {why[0].upper()}{why[1:]}." if why else ""), 9.5)
+        pdf.words(" ".join([flood.trust(city.id), *flood.gaps(city.id)]), 8.5, SOFT)
 
-    pdf.heading("What people can do", 50)
-    tips = _advice(city, ["flood", "air", "heat"] if ahead.v.get("max", 0) >= 32 else ["flood", "air"])
-    for p in tips:
-        pdf.words(f"- {p.say}", 9.5)
-    pdf.words("From published official advice, in our own words.", 8.5, SOFT)
+    if "advice" in sections:
+        pdf.heading("What people can do", 50)
+        tips = _advice(city, ["flood", "air", "heat"] if ahead.v.get("max", 0) >= 32 else ["flood", "air"])
+        for p in tips:
+            pdf.words(f"- {p.say}", 9.5)
+        pdf.words("From published official advice, in our own words.", 8.5, SOFT)
 
-    pdf.heading("Who to call")
-    for h in library.helplines(city.id):
-        pdf.words(f"{h['number']}: {h['name']}", 9.5)
-    pdf.words(f"Checked on {library.checked()}. Numbers can change. If one fails, call 112.", 8.5, SOFT)
+    if "phones" in sections:
+        pdf.heading("Who to call")
+        for h in library.helplines(city.id):
+            pdf.words(f"{h['number']}: {h['name']}", 9.5)
+        pdf.words(f"Checked on {library.checked()}. Numbers can change. If one fails, call 112.", 8.5, SOFT)
 
-    pdf.heading("Models used", 45)
-    pdf.facts(tools.accuracy(city).facts)
-    meta, pm = predict.info(), predict_air.info(city.id)
-    pdf.words(f"Temperature and rain models {meta['version']}, tested up to {meta['test_until']}." +
-              (f" PM2.5 model {pm['version']}, tested from {pm['test_from']} to {pm['test_until']}." if pm else f" {city.name} has no PM2.5 model."), 8.5, SOFT)
+    if "models" in sections:
+        pdf.heading("Models used", 45)
+        pdf.facts(tools.accuracy(city).facts)
+        meta, pm = predict.info(), predict_air.info(city.id)
+        pdf.words(f"Temperature and rain models {meta['version']}, tested up to {meta['test_until']}." +
+                  (f" PM2.5 model {pm['version']}, tested from {pm['test_from']} to {pm['test_until']}." if pm else f" {city.name} has no PM2.5 model."), 8.5, SOFT)
 
     pdf.heading("Sources", 50)
-    for name in [*SOURCES, *dict.fromkeys(p.source for p in tips), *dict.fromkeys(h["source"] for h in library.helplines(city.id) if "source" in h)]:
+    for name in [*SOURCES, *dict.fromkeys(p.source for p in tips), *(dict.fromkeys(h["source"] for h in library.helplines(city.id) if "source" in h) if "phones" in sections else [])]:
         pdf.words(f"- {name}", 8.5)
     pdf.words("Live app: nexora-intelligence-yxkxcgwmnxc2ru2aervwzv.streamlit.app", 8.5, SOFT)
-    return bytes(pdf.output())
+    return bytes(pdf.output()), pdf.kept
+
+
+def pictures(pdf: bytes, width: int = 900) -> list:
+    """Each page as an image, for the preview."""
+    import pypdfium2
+    doc = pypdfium2.PdfDocument(pdf)
+    try:
+        return [page.render(scale=width / page.get_width()).to_pil() for page in doc]
+    finally:
+        doc.close()

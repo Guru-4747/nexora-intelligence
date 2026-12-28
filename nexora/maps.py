@@ -16,12 +16,13 @@ VERSION = "5.24.2"
 SRI = "sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF"
 SOURCES = [f"https://{host}/maplibre-gl@{VERSION}/dist/maplibre-gl" for host in ("cdn.jsdelivr.net/npm", "unpkg.com")]
 STYLE = "https://tiles.openfreemap.org/styles/liberty"
-RAMP = ["#b6d5f8", "#84b9f3", "#519ced", "#2370cd", "#1757ac", "#0e3d7e"]
+RAMP = ["#2f7bff", "#29b6e8", "#ffe08a", "#ffb02e", "#ff7a2f", "#ff3b3b"]   # flood score, low to high, on the dark map
+PAPER = ["#b6d5f8", "#84b9f3", "#519ced", "#2370cd", "#1757ac", "#0e3d7e"]  # the same steps for the printed report
 # The colours India's AQI is usually shown in. The number is always on the dot too.
 AQI_COLORS = {"Good": "#009a50", "Satisfactory": "#92d050", "Moderate": "#ffe600", "Poor": "#ff9900",
               "Very poor": "#e0261b", "Severe": "#8f0d0d"}
 PM_STEPS = [30, 60, 90, 120, 250]
-LAND = [("#b3261e", "Hospital"), ("#1757ac", "Station"), ("#5b5b5b", "Underpass")]
+LAND = [("#ff5a52", "Hospital"), ("#3b8bff", "Station"), ("#a6b3cc", "Underpass")]
 SCORE_LEGEND = [(RAMP[0], "Score 0 to 20"), (RAMP[2], "Around 40"), (RAMP[3], "Around 60"), (RAMP[5], "Highest, to 100")]
 
 
@@ -88,8 +89,9 @@ def top_areas(city_id: str, most: int = 10) -> pd.DataFrame:
 
 
 def pm_color(value: float) -> tuple[str, str]:
+    """The PM2.5 steps are the ones India's AQI uses, so they take its colours."""
     i = sum(value > s for s in PM_STEPS)
-    return RAMP[i], "#191919" if i < 3 else "#ffffff"
+    return list(AQI_COLORS.values())[i], "#191919" if 1 <= i <= 3 else "#ffffff"
 
 
 def aqi_look(value: float) -> dict:
@@ -103,15 +105,15 @@ def pm_look(value: float) -> dict:
     return {"text": str(round(value)), "color": color, "ink": ink}
 
 
-def point(lat: float, lon: float, name: str, kind: str, lines: list[str], look: dict, before: dict | None = None) -> dict:
-    return {"lat": float(lat), "lon": float(lon), "name": name, "kind": kind, "lines": lines, **look, "before": before}
+def point(lat: float, lon: float, name: str, kind: str, lines: list[str], look: dict, before: dict | None = None, tag: str = "") -> dict:
+    return {"tag": tag, "lat": float(lat), "lon": float(lon), "name": name, "kind": kind, "lines": lines, **look, "before": before}
 
 
 def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, play=None, legend=(),
-         reach=False, lines=(), cars=(), note="", ends=(), key="map") -> str:
+         reach=False, lines=(), cars=(), note="", ends=(), split=False, key="map") -> str:
     """shown: a score per flood area to colour the map with. pins: areas to number. play: values by the hour.
     reach: with a place, also show the nearest station. lines: routes to draw. cars: dots that drive along them.
-    ends: places to mark A and B."""
+    ends: places to mark A and B. split: with play, today and the scenario side by side."""
     rings = _areas(city.id)
     lats, lons = [y for a in rings for _, y in a["c"]], [x for a in rings for x, _ in a["c"]]
     box = [min(lons), min(lats), max(lons), max(lats)]
@@ -119,7 +121,7 @@ def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, pla
             "center": [city.longitude, city.latitude], "zoom": 10.5, "points": list(points),
             "marks": places(city.id)["marks"], "names": places(city.id)["names"], "legend": [*legend, *LAND], "play": play}
     # Every map gets the areas, so a click anywhere can explain the spot. Only some shade them.
-    data["shade"] = shown is not None
+    data["shade"], data["split"] = shown is not None, bool(split and play)
     data["areas"] = [{k: a[k] for k in ("n", "s", "c", "l")} | {"v": int(v)}
                      for a, v in zip(rings, shown if shown is not None else [0] * len(rings))]
     if listed is not None:
@@ -150,6 +152,10 @@ def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, pla
         data["lines"] = [{**l, "path": flip(l["path"])} for l in lines]
         data["cars"] = [{**c, "path": flip(c["path"])} for c in cars]
         data["note"] = note
+    return _page(data)
+
+
+def _page(data: dict) -> str:
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=float)
     # Names come from public sources, so nothing in them may end the script early.
     text = text.replace("<", "\\u003c").replace("\u2028", " ").replace("\u2029", " ")
@@ -158,7 +164,18 @@ def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, pla
 
 
 def show(city, height: int = 600, **kw) -> None:
-    page = html(city, **kw)
+    _draw(html(city, **kw), height)
+
+
+def india(points: list[dict], height: int = 520) -> None:
+    """The six cities on one map. Borders are left out: this is not a map of them."""
+    y, x = [p["lat"] for p in points], [p["lon"] for p in points]
+    _draw(_page({"id": "india", "style": STYLE, "box": [68, 6, 98, 37], "ramp": RAMP, "center": [79, 20], "zoom": 4, "points": points, "marks": None,
+                 "names": [], "legend": [], "play": None, "shade": False, "areas": [], "noBorders": True,
+                 "bounds": [[min(x) - 2, min(y) - 1], [max(x) + 2, max(y) + 1]]}), height)
+
+
+def _draw(page: str, height: int) -> None:
     if hasattr(st, "iframe"):
         st.iframe(page, height=height)
     else:  # older Streamlit

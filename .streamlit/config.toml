@@ -1,2 +1,22 @@
 [browser]
 gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "dark"
+primaryColor = "#2f7bff"
+backgroundColor = "#030b1e"
+secondaryBackgroundColor = "#0b1a38"
+textColor = "#eaf2ff"
+linkColor = "#6db3ff"
+borderColor = "#1d3766"
+showWidgetBorder = true
+baseRadius = "0.75rem"
+chartCategoricalColors = ["#22d3ee", "#ffb020", "#34d399", "#9b7bff", "#ff6b5e"]
+dataframeHeaderBackgroundColor = "#0b1a38"
+
+[theme.sidebar]
+backgroundColor = "#020817"
+borderColor = "#14294f"

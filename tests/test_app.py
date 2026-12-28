@@ -125,5 +125,15 @@ def test_history_is_read_from_github(monkeypatch):
 
 def test_weather_page(online):
     at = show("views/weather.py")
-    assert [s.value for s in at.subheader] == ["Temperature", "Rain forecast", "Day by day"]
-    assert at.dataframe[0].value["Hours covered"].sum() == 71
+    heads = " ".join(m.value for m in at.markdown)
+    assert all(x in heads for x in ("Day by day", "Temperature", "Rain forecast")) and cards(at)["Rain, next 24 hours"] == "12.0 mm"
+
+
+def test_cities_page(online):
+    at = show("views/cities.py")
+    assert cards(at)["Cities covered"] == "6" and len(at.dataframe[0].value) == 6
+
+
+def test_whole_app_with_bar_and_notices(online):
+    at = show(city="Delhi")
+    assert at.title[0].value == "Delhi" and at.selectbox(key="city").value == "Delhi"

@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from nexora import charts, flood, health, live, ui
+from nexora import charts, flood, health, live, look, ui
 from nexora.config import load_cities
 from nexora.freshness import age_text
 
@@ -22,18 +22,26 @@ if status:
                                          + ("Every source answered." if fine else "Not every source answered."))
     st.subheader("The last run")
     for column, (name, s) in zip(st.columns(len(status)), status.items()):
-        with column.container(border=True, height="stretch"):
-            ok = s["state"] == "ok"
-            st.metric(health.SOURCES.get(name, name), {"ok": "Working", "failed": "Failed", "skipped": "Skipped"}.get(s["state"], s["state"]))
-            st.markdown(f":{'green' if ok else 'red' if s['state'] == 'failed' else 'gray'}-badge[{'Answered' if ok else 'No answer'}]")
-            good = s.get("last_success")
-            st.caption(s["detail"] if ok else f"Last worked {age_text(pd.Timestamp(good)) if good else 'never'}. {s['detail'][:140]}")
+        ok, good = s["state"] == "ok", s.get("last_success")
+        look.tile(column, health.SOURCES.get(name, name), {"ok": "Working", "failed": "Failed", "skipped": "Skipped"}.get(s["state"], s["state"]),
+                  "green" if ok else "red" if s["state"] == "failed" else "amber", {"metar": "flight", "open_meteo": "cloud"}.get(name, "sensors"), "net",
+                  f":{'green' if ok else 'red' if s['state'] == 'failed' else 'gray'}-badge[{'Answered' if ok else 'No answer'}]",
+                  s["detail"] if ok else f"Last worked {age_text(pd.Timestamp(good)) if good else 'never'}. {s['detail'][:140]}")
+
+with look.panel("How the data flows", "account_tree"):
+    st.html('<div class="nx-flow">'
+            '<div style="--c:#3b8bff"><b>Sources</b>Airport reports, Open-Meteo, OpenAQ. OpenStreetMap and Copernicus heights for the maps</div>'
+            '<div style="--c:#22d3ee"><b>Checks</b>Every value needs a unit, a place, a time and a sensible size. Odd ones are marked suspect</div>'
+            '<div style="--c:#22d3ee"><b>History</b>GitHub saves every source once an hour, one file a day</div>'
+            '<div style="--c:#ffb020"><b>Models and rules</b>Temperature, rain and PM2.5 models, India\'s AQI rule, the flood ranking</div>'
+            '<div style="--c:#34d399"><b>What you see</b>Pages, Ask NEXORA and the PDF report, all from the same values</div></div>')
 
 if len(df):
     st.subheader("The last 48 hours")
     grid = health.hours(df, now)
     n = health.counts(grid)
-    st.plotly_chart(charts.saved_hours(grid, health.SOURCES, city, ui.is_dark()), width="stretch", key="health-hours")
+    with look.panel("Hours saved by each source", "grid_on", "Green: saved. Orange with a cross: nothing saved. Dark: not collecting yet"):
+        st.plotly_chart(charts.saved_hours(grid, health.SOURCES, city, ui.is_dark()), width="stretch", key="health-hours")
     for r in n.itertuples():
         missed = "" if not r.missed else " Missed: " + ", ".join(ui.clock(t + pd.Timedelta(minutes=17), city) for t in r.missed[:6]) + (" and more" if len(r.missed) > 6 else "") + "."
         st.markdown(f"- **{health.SOURCES[r.source]}:** saved in {r.saved} of {r.expected} hours.{missed}" if r.expected else f"- **{health.SOURCES[r.source]}:** nothing saved in this time.")

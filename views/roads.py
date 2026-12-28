@@ -4,18 +4,22 @@ import streamlit as st
 
 from datetime import datetime, timezone
 
-from nexora import flood, maps, places, roads, traffic, typed, ui
+from nexora import flood, look, maps, places, roads, traffic, typed, ui
 from nexora.config import load_cities
 
 START = {"bengaluru": ("Outer Ring Road", "Bellandur"), "chennai": ("Anna Salai", "Thousand Lights"),
          "salem": ("Junction Road", "Salem Junction"), "mumbai": ("Western Express Highway", "Andheri"),
          "delhi": ("Mathura Road", "Ashram"), "hyderabad": ("Sardar Patel Road", "Begumpet")}
-USUAL, DETOUR, SHUT = "#00785f", "#f0700a", "#191919"
+USUAL, DETOUR, SHUT = "#22d3ee", "#ff8a1f", "#ff3b3b"
 SIMULATED = ":orange-badge[Simulated]"
 ROUTE, CLOSE, SPEEDS = "A route", "A closed road", "Live speeds"
 TRIP = {"bengaluru": ("Koramangala", "Whitefield"), "chennai": ("T Nagar", "Velachery"), "salem": ("Salem Junction", "Ammapet"),
         "mumbai": ("Bandra", "Worli"), "delhi": ("Connaught Place", "Hauz Khas"), "hyderabad": ("Hitec City", "Begumpet")}
-OTHER = "#7a5bc7"
+OTHER = "#b69bff"
+CARD = {"Quickest way": ("cyan", "route", "road"), "Another way": ("violet", "alt_route", "road"), "Flood-prone areas on the way": ("amber", "flood", "water"),
+        "Usual way": ("cyan", "route", "road"), "Way round": ("amber", "alt_route", "road"), "Extra time": ("red", "more_time", "road"),
+        "Journeys affected": ("amber", "warning", "road"), "Extra time for them, average": ("red", "more_time", "road"), "Extra time, worst": ("red", "timer", "road"),
+        "Speed compared with empty roads": ("cyan", "speed", "road"), "Slowest road": ("red", "warning", "road"), "Roads below half speed": ("amber", "traffic", "road")}
 city, state = ui.current_city(), st.session_state
 
 
@@ -50,12 +54,13 @@ st.write("See the way between two places, or shut a road and see the way round. 
          "**Times are estimates at normal speeds, not live traffic.**")
 road, near = START[city.id]
 first, last = TRIP[city.id]
-with st.form("roads-type", border=False):
+hero = st.container(border=True, key="hero-roads")
+with hero.form("roads-type", border=False):
     left, right = st.columns([5, 1], vertical_alignment="bottom")
     left.text_input("Type what you want", key="roads-text", max_chars=200, placeholder=f"For example: from {first} to {last}")
     right.form_submit_button("Run", type="primary", width="stretch",
                              on_click=lambda: state.get("roads-text", "").strip() and set_from(state["roads-text"]))
-for column, text in zip(st.columns(3), (f"From {first} to {last}", f"Close {road} near {near}", f"{near} is flooded, all roads shut for 1 km")):
+for column, text in zip(hero.columns(3), (f"From {first} to {last}", f"Close {road} near {near}", f"{near} is flooded, all roads shut for 1 km")):
     column.button(text, on_click=set_from, args=(text,), width="stretch", key=f"try-{text}")
 if state.get("roads-said"):
     st.warning(state["roads-said"])
@@ -88,10 +93,7 @@ def live_speeds() -> None:
             (a, "Speed compared with empty roads", f"{sum(s.share for s in found) / len(found):.0%}", f"{len(found)} roads, asked at {asked}"),
             (b, "Slowest road", "Closed" if slow[0].closed else f"{slow[0].now:.0f} km/h", f"{slow[0].road}, {slow[0].usual:.0f} km/h when empty" if not slow[0].closed else f"{slow[0].road} is closed"),
             (c, "Roads below half speed", f"{sum(s.share < 0.5 for s in found)} of {len(found)}", "Counting closed ones")):
-        with column.container(border=True, height="stretch"):
-            st.metric(name, value)
-            st.markdown(":blue-badge[Observed]")
-            st.caption(note)
+        look.tile(column, name, value, *CARD[name], ":blue-badge[Observed]", note)
     maps.show(city, key="speeds", height=640, points=[
         maps.point(s.lat, s.lon, s.road, "TomTom live speed",
                    [f"Now: {s.now:.0f} km/h", f"Empty road: {s.usual:.0f} km/h", traffic.level(s)[0]],
@@ -169,31 +171,40 @@ def show_route(start, end) -> None:
     other = roads.another(city.id, best, *ends)
     st.subheader(f"{start.name} to {end.name}")
     names, wet, areas = passes(best)
+    key = "route"
     for column, (name, value, note) in zip(st.columns(3), (
             ("Quickest way", minutes(best.seconds), f"{km(best.metres)}, at normal speeds"),
             ("Another way", minutes(other.seconds) if other else "None close", f"{km(other.metres)}, mostly on other roads" if other else "Every other way is much longer"),
             ("Flood-prone areas on the way", f"{wet} of {areas}", "Areas in the highest fifth of the flood map"
              + ("" if flood.checked(city.id) else ", which is experimental here")))):
-        with column.container(border=True, height="stretch"):
-            st.metric(name, value)
-            st.caption(note)
+        look.tile(column, name, value, *CARD[name], note=note, key=key)
     lines = [{"path": best.path, "color": USUAL, "width": 7}]
     cars = [{"path": best.path, "color": USUAL, "name": "Quickest way", "seconds": best.seconds}]
     if other:
         lines.insert(0, {"path": other.path, "color": OTHER, "width": 5})
         cars.append({"path": other.path, "color": OTHER, "name": "Another way", "seconds": other.seconds})
-    maps.show(city, lines=lines, cars=cars, ends=(start, end), key=f"route-{start.name}-{end.name}", height=660,
-              note=f"Quickest {minutes(best.seconds)}, {km(best.metres)}." + (f" Another way {minutes(other.seconds)}, {km(other.metres)}." if other else ""),
-              legend=[(USUAL, "Quickest way"), *([(OTHER, "Another way")] if other else [])])
-    st.caption(maps.HELP)
+    wide, side = st.columns([3, 1.15])
+    with look.panel(f"{start.name} to {end.name}", "map", "Times at normal speeds, not live traffic", key="route-map", where=wide):
+        maps.show(city, lines=lines, cars=cars, ends=(start, end), key=f"route-{start.name}-{end.name}", height=640,
+                  note=f"Quickest {minutes(best.seconds)}, {km(best.metres)}." + (f" Another way {minutes(other.seconds)}, {km(other.metres)}." if other else ""),
+                  legend=[(USUAL, "Quickest way"), *([(OTHER, "Another way")] if other else [])])
+    with look.panel("Quickest way, road by road", "turn_right", where=side):
+        guide(best, USUAL)
+    if other:
+        with look.panel("Another way", "alt_route", key="another", where=side):
+            guide(other, OTHER, 6)
     if names:
         st.markdown("**Passes through:** " + ", ".join(names[:25]) + (" and more" if len(names) > 25 else ""))
-    a, b = st.columns(2)
-    a.markdown("**Quickest way, road by road**")
-    a.dataframe(table(best), hide_index=True, width="stretch")
-    if other:
-        b.markdown("**Another way**")
-        b.dataframe(table(other), hide_index=True, width="stretch")
+    st.caption(maps.HELP)
+
+
+def guide(route: roads.Route, color: str, most: int = 9) -> None:
+    """The roads to follow, with a bar for how much of the way each one is."""
+    found = roads.steps(route)
+    look.rows([{"name": n, "value": km(m) if m >= 1000 else f"{round(m, -1):.0f} m", "bar": m / route.metres * 100, "color": color} for n, m in found[:most]])
+    if len(found) > most:
+        with st.expander(f"All {len(found)} steps"):
+            st.dataframe(table(route), hide_index=True, width="stretch")
 
 
 def limits() -> None:
@@ -259,9 +270,7 @@ def compare(title: str, before: roads.Route, after: roads.Route | None, key: str
               ("Extra time", f"{more / 60:+.1f} min" if after else "Cut off",
                f"{(after.metres - before.metres) / 1000:+.1f} km, without queues" if after else ""))
     for column, (name, value, note) in zip(st.columns(3), values):
-        with column.container(border=True, height="stretch"):
-            st.metric(name, value)
-            st.caption(note)
+        look.tile(column, name, value, *CARD[name], note=note, key=key)
     lines = [{"path": before.path, "color": USUAL, "width": 11}]
     cars = [{"path": before.path, "color": USUAL, "name": "Usual way", "seconds": before.seconds}]
     if after:
@@ -269,14 +278,15 @@ def compare(title: str, before: roads.Route, after: roads.Route | None, key: str
         cars.append({"path": after.path, "color": DETOUR, "name": "Way round", "seconds": after.seconds})
     lines += [{"path": s, "color": SHUT, "width": 7, "dash": True} for s in shut.shapes[:400]]
     note = f"Usual way {minutes(before.seconds)}. " + (f"Way round {minutes(after.seconds)}." if after else "No way round.")
-    maps.show(city, lines=lines, cars=cars, note=note, ends=ends, key=f"roads-{key}", height=620,
-              legend=[(USUAL, "Usual way"), (DETOUR, "Way round"), (SHUT, "Shut")])
-    a, b = st.columns(2)
-    a.markdown("**Way round, road by road**")
+    wide, side = st.columns([3, 1.15])
+    with look.panel("The usual way and the way round", "map", key=f"closure-map-{key}", where=wide):
+        maps.show(city, lines=lines, cars=cars, note=note, ends=ends, key=f"roads-{key}", height=600,
+                  legend=[(USUAL, "Usual way"), (DETOUR, "Way round"), (SHUT, "Shut")])
     if after:
-        a.dataframe(table(after), hide_index=True, width="stretch")
-    b.markdown("**Usual way**")
-    b.dataframe(table(before), hide_index=True, width="stretch")
+        with look.panel("Way round, road by road", "alt_route", key=f"round-{key}", where=side):
+            guide(after, DETOUR)
+    with look.panel("Usual way", "route", key=f"usual-{key}", where=side):
+        guide(before, USUAL, 6)
 
 
 if origin and target:
@@ -301,10 +311,7 @@ if shut.tested:
             (b, "Extra time for them, average", f"{sum(shut.lost) / len(shut.lost) / 60:.1f} min" if shut.lost else "None", "At normal speeds, without queues"),
             (c, "Extra time, worst", f"{max(shut.lost) / 60:.1f} min" if shut.lost else "None",
              f"{shut.cut} more have no way round" if shut.cut else "Every journey still has a way")):
-        with column.container(border=True, height="stretch"):
-            st.metric(name, value)
-            st.markdown(SIMULATED)
-            st.caption(note)
+        look.tile(column, name, value, *CARD[name], SIMULATED, note)
 if shut.problem:
     st.info(shut.problem)
     maps.show(city, lines=[{"path": s, "color": SHUT, "width": 7, "dash": True} for s in shut.shapes[:400]], key="roads-only",

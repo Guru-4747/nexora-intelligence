@@ -206,6 +206,27 @@ with sync_playwright() as p:
                   "ERROR ON PAGE" if small.locator("[data-testid=stException]").count() else "", flush=True)
         context.close()
 
+    def every():
+        """Each page from top to bottom, with its map loaded."""
+        for name in ("", "cities", "weather", "flood", "air", "scenario", "roads", "ask", "report", "model", "health"):
+            page.set_viewport_size({"width": 1536, "height": 1000})
+            page.goto(f"{URL}/{name}")
+            page.locator("h1").first.wait_for(timeout=90_000)
+            page.wait_for_timeout(4000)
+            page.set_viewport_size({"width": 1536, "height": 1900})
+            try:
+                if page.locator("iframe").count():
+                    map_frame(page)
+            except Exception as e:
+                print("MAP NOT READY", name, str(e)[:200], flush=True)
+            page.wait_for_timeout(4500)
+            page.evaluate("window.scrollTo(0, 0)")
+            shot(f"full-{name or 'overview'}")
+            if page.locator("[data-testid=stException]").count():
+                print("ERROR ON PAGE", name, flush=True)
+        page.set_viewport_size({"width": 1360, "height": 1000})
+
+    step("every", every)
     step("health", health)
     step("phone", phone)
     step("ask", ask)

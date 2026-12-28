@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from nexora import aqi, charts, flood, live, maps, places, scenario, typed, ui
+from nexora import aqi, charts, flood, live, look, maps, places, scenario, typed, ui
 from nexora.config import load_cities
 from nexora.ml import predict_air
 
@@ -63,7 +63,8 @@ def set_from(text: str) -> None:
 st.title(f"{city.name} Scenario Lab")
 st.write("Type what you want to try, or use the sliders, and compare it with today. "
          "**These are what-if calculations, not predictions or warnings.**")
-with st.form("lab-type", border=False):
+hero = st.container(border=True, key="hero-lab")
+with hero.form("lab-type", border=False):
     left, right = st.columns([5, 1], vertical_alignment="bottom")
     left.text_input("Type a scenario", key="lab-text", max_chars=200,
                     placeholder=f"For example: 100 mm rain in {EXAMPLES[city.id]} for 6 hours")
@@ -71,7 +72,7 @@ with st.form("lab-type", border=False):
                              on_click=lambda: st.session_state.get("lab-text", "").strip() and set_from(st.session_state["lab-text"]))
 tries = [f"100 mm rain in {EXAMPLES[city.id]} for 6 hours", f"{city.name} reaches 42 degrees", f"Pollution up 50% in {city.name}",
          f"Wind drops by half in {city.name}"]
-for column, text in zip(st.columns(len(tries)), tries):
+for column, text in zip(hero.columns(len(tries)), tries):
     column.button(text, on_click=set_from, args=(text,), width="stretch", key=f"try-{text}")
 if said := st.session_state.get("lab-said"):
     ok, lines = said
@@ -102,11 +103,9 @@ def unavailable(missing: str) -> None:
 def pair(title: str, before: str, after: str, notes=("", ""), tag: str = REAL) -> None:
     for column, name, value, badge, note in zip(st.columns(2), ("Today", "Your scenario"), (before, after),
                                                 (tag, SIMULATED), notes):
-        with column.container(border=True, height="stretch"):
-            st.metric(f"{title}: {name.lower()}", value)
-            st.markdown(badge)
-            if note:
-                st.caption(note)
+        mine = badge == SIMULATED
+        look.tile(column, f"{title}: {name.lower()}", value, "amber" if mine else "cyan", "science" if mine else "schedule",
+                  {"rain": "rain", "heat": "city", "pollution": "haze", "wind": "wind"}[kind], badge, note)
 
 
 def pick_place():
@@ -170,9 +169,9 @@ def rain() -> None:
         return out
 
     top = maps.top_areas(city.id)
-    maps.show(city, shown=df["score"], pins=top, place=place, height=680, legend=maps.SCORE_LEGEND, key="rain",
+    maps.show(city, shown=df["score"], pins=top, place=place, height=680, legend=maps.SCORE_LEGEND, key="rain", split=True,
               play={"kind": "rain", "water": True, "full": full, "today": steps(by_hour[0]), "scenario": steps(by_hour[1])})
-    st.caption(f"{SIMULATED} Rain falls hour by hour and areas darken as it adds up. Press Today to compare. The red numbers are the "
+    st.caption(f"{SIMULATED} Rain falls hour by hour and areas turn yellow, orange and red as it adds up. On a wide screen today's forecast is on the left. The numbered pins are the "
                "ten places that score highest here. " + maps.HELP)
 
     st.subheader("Places to watch" if flood.checked(city.id) else "Highest-ranked places (experimental)")
@@ -184,9 +183,7 @@ def rain() -> None:
                                                     "Underpasses in them"),
                                     (len(high), sum(len(p["hospitals"]) for p in inside), sum(len(p["stations"]) for p in inside),
                                      sum(p["underpasses"] for p in inside))):
-        with column.container(border=True, height="stretch"):
-            st.metric(title, f"{value:,}")
-            st.markdown(SIMULATED)
+        look.tile(column, title, f"{value:,}", "amber", {"A": "grid_view", "H": "local_hospital", "S": "train", "U": "road"}[title[0]], "city", SIMULATED)
     st.caption("Counted from OpenStreetMap, so some may be missing or out of date. Being in a high-scoring area does not mean a "
                "building will flood.")
     st.subheader("Areas by score")
@@ -228,7 +225,7 @@ def heat() -> None:
         return [{"power": min(max((r.feels - 24) / 26, 0), 1), "text": f"{ui.clock(r.Index, city)}: feels like {r.feels:.0f} °C"}
                 for r in d.itertuples()]
 
-    maps.show(city, place=place, height=560, key="heat",
+    maps.show(city, place=place, height=560, key="heat", split=True,
               play={"kind": "heat", "rgb": "235,95,20", "today": steps(before), "scenario": steps(after)})
     st.caption(f"{SIMULATED} The orange glow gets stronger as it feels hotter. It is one value for the whole map. " + maps.HELP)
     st.subheader("Feels-like temperature by the hour")
@@ -262,13 +259,13 @@ def pollution() -> None:
         pair("Nearest station AQI", f"{near['aqi']:.0f} · {near['category']}", f"{new['aqi']:.0f} · {new['category']}",
              (note, note), observed)
     old, new_ = before.set_index("location_id"), after.set_index("location_id")
-    maps.show(city, place=place, height=600, legend=ui.AQI_LEGEND, key="pollution", reach=True, points=[
+    maps.show(city, place=place, height=600, legend=ui.AQI_LEGEND, key="pollution", reach=True, split=True, points=[
         maps.point(r.latitude, r.longitude, r.location_name, "Air-quality station",
                    [f"Today: AQI {old.at[i, 'aqi']:.0f}, {old.at[i, 'category']}", f"Your scenario: AQI {r.aqi:.0f}, {r.category}"],
                    maps.aqi_look(r.aqi), maps.aqi_look(old.at[i, "aqi"])) for i, r in zip(new_.index, new_.itertuples())],
         play={"kind": "haze", "rgb": "120,100,70", **{k: [{"power": min(m / 400, 1), "text": f"City average AQI {m}: {aqi.category(m)}"}]
                                                        for k, m in zip(("today", "scenario"), means)}})
-    st.caption(f"{SIMULATED} The numbers are each station's AQI, and the haze thickens with the city average. Press Today to compare. " + maps.HELP)
+    st.caption(f"{SIMULATED} The numbers are each station's AQI, and the haze thickens with the city average. " + maps.HELP)
     moved = int((before["category"] != after["category"]).sum())
     st.subheader(f"{moved} of {len(rated)} stations change category")
     st.dataframe(pd.DataFrame({
@@ -315,14 +312,14 @@ def wind() -> None:
     angle = np.deg2rad(day[0]["wind_direction_10m"])
     east, south = float(-np.sin(angle).mean()), float(np.cos(angle).mean())
     size = max((east**2 + south**2) ** 0.5, 1e-6)
-    maps.show(city, place=place, height=600, legend=ui.PM_LEGEND[:-1], key="wind", reach=True, points=[
+    maps.show(city, place=place, height=600, legend=ui.PM_LEGEND, key="wind", reach=True, split=True, points=[
         maps.point(r.latitude, r.longitude, r.name, "Air-quality station",
                    [f"PM2.5 in about 24 hours, today's forecast: {far[0].at[i, 'model']:.0f} µg/m³", f"Your scenario: {r.model:.0f} µg/m³"],
                    maps.pm_look(r.model), maps.pm_look(far[0].at[i, "model"])) for i, r in zip(far[1].index, far[1].itertuples(index=False))],
         play={"kind": "wind", "dx": east / size, "dy": south / size,
               **{k: [{"power": min(v / 40, 1), "text": f"Average wind {v:.0f} km/h"}] for k, v in zip(("today", "scenario"), speed)}})
     st.caption(f"{SIMULATED} The numbers are PM2.5 in about 24 hours at each station. The streaks show the wind's speed and usual "
-               "direction. Press Today to compare. " + maps.HELP)
+               "direction. " + maps.HELP)
     for problem in scenario.outside_learned(city.id, new, now):
         st.warning(f"**Beyond what the model learned.** This scenario has {problem}, so the result is a guess.")
     miss = meta["test"]["27"]["model"]["mae"]

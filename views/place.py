@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from nexora import aqi, flood, live, maps, places, ui
+from nexora import aqi, flood, live, look, maps, places, ui
 from nexora.freshness import age_text, badge
 from nexora.ml import predict, predict_air
 from nexora.sources.openaq import distance_km
@@ -14,7 +14,8 @@ FAR_KM = 5
 city = ui.current_city()
 st.title("Find a place")
 
-with st.form("find", border=False):
+hero = st.container(border=True, key="hero-find")
+with hero.form("find", border=False):
     left, right = st.columns([5, 1], vertical_alignment="bottom")
     text = ui.suggest(left, f"Area, landmark or coordinates in {city.name}", places.known(city.id), f"text-{city.id}", EXAMPLES[city.id])
     right.form_submit_button("Search", width="stretch", type="primary")
@@ -85,10 +86,8 @@ def conditions() -> None:
                 (f"{t.max():.0f} °C", f"{t.min():.0f} °C", f"{rain.sum():.1f} mm", f"{wind.max():.0f} km/h"),
                 (f"At {ui.clock(t.idxmax(), city)}", f"At {ui.clock(t.idxmin(), city)}", wettest,
                  f"At {ui.clock(wind.idxmax(), city)}")):
-            with column.container(border=True, height="stretch"):
-                st.metric(title, value)
-                st.markdown(":violet-badge[Forecast]")
-                st.caption(f"Open-Meteo. {note}")
+            look.tile(column, title, value, *{"Warmest": ("amber", "thermostat", "city"), "Coolest": ("cyan", "ac_unit", "wind"), "Total rain": ("blue", "rainy", "rain"),
+                                              "Strongest wind": ("blue", "air", "wind")}[title], ":violet-badge[Forecast]", f"Open-Meteo. {note}")
 
     everything, _ = live.snapshot()
     df = everything[everything["city_id"] == city.id]
@@ -127,7 +126,7 @@ def far(km: float) -> str:
 
 st.subheader("AQI and PM2.5 forecast nearest to it")
 left, right = st.columns(2)
-with left.container(border=True, height="stretch"):
+with left.container(border=True, height="stretch", key="tile-amber-haze--aqi"):
     rated = aqi.stations(hours, pd.Timestamp.now("UTC")).dropna(subset=["aqi"])
     if rated.empty:
         st.metric("AQI, last 24 hours", "No data")
@@ -139,7 +138,7 @@ with left.container(border=True, height="stretch"):
         st.markdown(":blue-badge[Observed]")
         st.caption(f"{r['location_name']}, {far(r['km'])}. 24 hours to {ui.clock(r['until'], city)}, "
                    "from PM2.5, PM10 and NO2 only.")
-with right.container(border=True, height="stretch"):
+with right.container(border=True, height="stretch", key="tile-violet-haze--pm25-forecast"):
     meta = predict_air.info(city.id)
     fc = pd.DataFrame()
     if meta and len(hours):
@@ -170,10 +169,8 @@ else:
             st.columns(3), ("Warmest", "Coolest", "Highest hourly chance of rain"),
             (f"{ahead['best'].max():.0f} °C", f"{ahead['best'].min():.0f} °C", f"{ahead['rain_p'].max():.0%}"),
             (ahead["best"].idxmax(), ahead["best"].idxmin(), ahead["rain_p"].idxmax())):
-        with column.container(border=True, height="stretch"):
-            st.metric(f"{title} at the airport", value)
-            st.markdown(":violet-badge[Forecast]")
-            st.caption(f"At {ui.clock(when, city)}")
+        look.tile(column, f"{title} at the airport", value, *{"W": ("amber", "thermostat", "city"), "C": ("cyan", "ac_unit", "wind"), "H": ("blue", "rainy", "rain")}[title[0]],
+                  ":violet-badge[Forecast]", f"At {ui.clock(when, city)}")
     airport = df[df["source"] == "metar"]
     gap = (f"It is {distance_km(place.latitude, place.longitude, airport['latitude'].iloc[-1], airport['longitude'].iloc[-1]):.0f}"
            " km from your place. " if len(airport) else "")
@@ -200,10 +197,10 @@ if area is not None:
     st.markdown(f"**{maps.area_name(city.id, area.cell)}**, the area around it (about 0.7 km²)"
                 + ("".join(f"\n- {x}" for x in around) if around else ". OpenStreetMap lists no hospital, station or school in it."))
 maps.show(city, points=[*ui.airport_point(df, city), *ui.pm_points(stations.head(5), city)], place=place,
-          shown=flood.areas(city.id)["score"], legend=[("#00785f", "Your place"), *ui.PM_LEGEND, (maps.RAMP[4], "Shading: flood score")],
+          shown=flood.areas(city.id)["score"], legend=[("#22d3ee", "Your place"), *ui.PM_LEGEND],
           key="place", height=640)
 st.caption(("The numbers are PM2.5 at the nearest stations. " if len(stations) else
-            f"No PM2.5 station in {city.name} reported in 24 hours. ") + maps.HELP)
+            f"No PM2.5 station in {city.name} reported in 24 hours. ") + "The shading is the flood score, from blue for low to red for high. " + maps.HELP)
 
 if len(stations):
     st.dataframe(pd.DataFrame([{

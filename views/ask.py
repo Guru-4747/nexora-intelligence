@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from nexora import assistant, gemini, ui
+from nexora import assistant, flood, gemini, look, maps, places, tools, ui
 from nexora.ask import MOST, Scenario
 from nexora.scenario import settings
 
@@ -20,7 +20,18 @@ def send(text: str) -> None:
         state["ask-new"] = text.strip()[:MOST]
 
 
+def steps(a: assistant.Answer) -> list[str]:
+    """What was really done for this answer: where it looked, then the check on its numbers."""
+    names = {"OpenAQ": "Air stations", "Open-Meteo": "Weather model", "NEXORA flood map": "Flood map", "OpenStreetMap": "Road map", "Copernicus": "Land heights",
+             "NEXORA": "Our models", "irport": "Airport report"}
+    used = [next((v for k, v in names.items() if k in f.source), f.source) for f in a.facts]
+    read = "Gemini read the question" if a.question.read_by == "gemini" else "Question read"
+    return [read, *dict.fromkeys(used), *(["Official advice"] if a.question.kind in ("advice", "emergency") else []), *(["Numbers checked"] if a.facts and not a.held else [])]
+
+
 def show(a: assistant.Answer, n: int, newest: bool) -> None:
+    if a.facts or a.question.kind == "advice":
+        look.chips(steps(a))
     st.markdown(f"#### {a.title}")
     if a.lines:
         st.markdown("\n\n".join(a.lines) if len(a.lines) < 4 else "\n".join(f"- {x}" for x in a.lines))
@@ -66,12 +77,6 @@ st.write(f"Ask in plain words about any of the six cities. If you don't name one
          "Every number comes from this app's own data, with its source.")
 if gemini.key():
     st.caption("When fixed rules can't read a question, it goes to Google's Gemini to be sorted. Google may keep it and people there may read it, so don't type anything private.")
-if not state["ask-log"]:
-    st.markdown("**Try one of these**")
-    pair = st.columns(2)
-    for i, text in enumerate(assistant.EXAMPLES):
-        pair[i % 2].button(text, on_click=send, args=(text,), width="stretch", key=f"try-{text}")
-
 typed = st.chat_input("For example: will it rain in Chennai tomorrow?", max_chars=MOST, key="ask-text")
 send(typed)
 if text := state.pop("ask-new", None):
@@ -84,10 +89,41 @@ if text := state.pop("ask-new", None):
     state["ask-count"] = state.get("ask-count", 0) + 1
     st.rerun()
 
-for i, a in enumerate(state["ask-log"]):
-    with st.chat_message("user"):
-        st.write(a.question.text.replace("$", "\\$"))
-    with st.chat_message("assistant"):
-        show(a, state["ask-count"] - len(state["ask-log"]) + i, i == len(state["ask-log"]) - 1)
-if state["ask-log"]:
-    st.button("Clear", on_click=lambda: state.update({"ask-log": []}), icon=":material/delete:")
+
+def evidence(a: assistant.Answer) -> None:
+    """The map and the sources behind the newest answer."""
+    q, town = a.question, tools.city_of(a.question.city)
+    spot = None
+    if q.place and q.kind in ("now", "forecast", "flood", "scenario", "advice"):
+        found, _ = places.search(q.place, town)
+        spot = found[0] if found else None
+    with look.panel(spot.name if spot else town.name, "location_on", f"Flood score by area, {'checked' if flood.checked(town.id) else 'experimental'} map", key="ask-map"):
+        maps.show(town, shown=flood.areas(town.id)["score"], place=spot, key="ask", height=380, legend=maps.SCORE_LEGEND)
+    with look.panel("Sources for this answer", "menu_book", key="ask-sources"):
+        items = [{"name": s, "value": "", "note": f"{n} value{'s' if n > 1 else ''}"} for s, n in pd.Series([f.source for f in a.facts], dtype=str).value_counts().items()]
+        if items:
+            look.rows(items)
+        for name, url in a.links:
+            st.markdown(f"- [{name}]({url})")
+        if not items and not a.links:
+            st.write("This answer needed no source.")
+
+
+if not state["ask-log"]:
+    with look.panel("Try one of these", "lightbulb"):
+        pair = st.columns(2)
+        for i, text in enumerate(assistant.EXAMPLES):
+            pair[i % 2].button(text, on_click=send, args=(text,), width="stretch", key=f"try-{text}")
+else:
+    talk, side = st.columns([2, 1.15])
+    with talk:
+        for i, a in enumerate(state["ask-log"]):
+            with st.chat_message("user"):
+                st.write(a.question.text.replace("$", "\\$"))
+            with st.chat_message("assistant", avatar=":material/auto_awesome:"):
+                show(a, state["ask-count"] - len(state["ask-log"]) + i, i == len(state["ask-log"]) - 1)
+        st.button("Clear", on_click=lambda: state.update({"ask-log": []}), icon=":material/delete:")
+    with side:
+        newest = state["ask-log"][-1]
+        if newest.question.kind not in ("other_city", "greeting", "unknown"):
+            evidence(newest)

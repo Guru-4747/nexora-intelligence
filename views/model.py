@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from nexora import charts, ui
+from nexora import charts, look, ui
 from nexora.config import load_cities
 from nexora.ml import predict
 from nexora.ml.train import METHODS, MODELS
@@ -33,12 +33,11 @@ if result is not None:
                 (a, "Warmest", f"{ahead['best'].max():.0f} °C", hottest),
                 (b, "Coolest", f"{ahead['best'].min():.0f} °C", coolest),
                 (c, "Highest hourly chance of rain", f"{ahead['rain_p'].max():.0%}", wettest)):
-            with column.container(border=True, height="stretch"):
-                st.metric(title, value)
-                st.markdown(":violet-badge[Forecast]")
-                st.caption(f"At {ui.clock(when, city)}")
+            look.tile(column, title, value, *{"W": ("amber", "thermostat", "city"), "C": ("cyan", "ac_unit", "wind"), "H": ("blue", "rainy", "rain")}[title[0]],
+                      ":violet-badge[Forecast]", f"At {ui.clock(when, city)}")
 
-    st.plotly_chart(charts.model_forecast(result, city, ui.is_dark()), width="stretch", key="model")
+    with look.panel("Measured, raw forecast and model", "show_chart", city.airport_name):
+        st.plotly_chart(charts.model_forecast(result, city, ui.is_dark()), width="stretch", key="model")
     st.caption("Both forecast lines show what was predicted 24 hours before each hour, "
                "so the past part is a fair check against what happened.")
 
@@ -49,15 +48,14 @@ if result is not None:
         miss = {k: (scored[col] - scored["temp"]).abs().mean() for k, col in METHODS.items()}
         for column, (key, title) in zip(st.columns(3), [
                 ("model", "Model"), ("raw", "Raw forecast"), ("yesterday", "Same hour yesterday")]):
-            with column.container(border=True):
-                st.metric(f"{title}: average miss", f"{miss[key]:.1f} °C")
+            look.tile(column, f"{title}: average miss", f"{miss[key]:.1f} °C", {"model": "green", "raw": "amber", "yesterday": "blue"}[key], "target", "net")
         won = miss["model"] < miss["raw"]
         st.caption(f"{len(scored)} hours compared. The model was {'closer' if won else 'not closer'} than the "
                    "raw forecast this week. One week is a small sample; the test below is stronger evidence.")
 
     if len(ahead):
-        st.subheader("Chance of rain, hour by hour")
-        st.plotly_chart(charts.rain_chance(ahead, city, ui.is_dark()), width="stretch", key="rain-chance")
+        with look.panel("Chance of rain, hour by hour", "umbrella"):
+            st.plotly_chart(charts.rain_chance(ahead, city, ui.is_dark()), width="stretch", key="rain-chance")
         st.caption("Chance that the airport reports rain or drizzle in that hour.")
 
 st.subheader("The full test")
