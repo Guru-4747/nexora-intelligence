@@ -1,0 +1,45 @@
+# Follows "Run it" in README.md on new Mac, Windows and Linux computers, starting from an empty folder.
+name: fresh-install
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, launch]
+    paths: [requirements.txt, README.md, .github/workflows/fresh-install.yml]
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Get the project
+        run: git clone --branch "${{ github.ref_name }}" https://github.com/${{ github.repository }}.git
+      - name: Make the environment
+        working-directory: nexora-intelligence
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then py -3.12 -m venv .venv; echo "$PWD/.venv/Scripts" | sed 's|^/\([a-z]\)/|\1:/|' >> "$GITHUB_PATH"
+          else python3.12 -m venv .venv; echo "$PWD/.venv/bin" >> "$GITHUB_PATH"; fi
+      - name: Install
+        working-directory: nexora-intelligence
+        run: python -c "import sys; assert sys.prefix != sys.base_prefix, 'not in the new environment'" && python -m pip install -q -r requirements.txt
+      - name: Test
+        working-directory: nexora-intelligence
+        run: python -m pytest -q
+      - name: Collect
+        working-directory: nexora-intelligence
+        run: python -m nexora.collector
+      - name: Start the app
+        working-directory: nexora-intelligence
+        run: |
+          python -m streamlit run app.py --server.headless true > app.log 2>&1 &
+          for i in $(seq 40); do curl -fs http://localhost:8501/_stcore/health && exit 0; sleep 2; done
+          cat app.log; exit 1

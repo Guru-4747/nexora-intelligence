@@ -1,0 +1,26 @@
+name: save-responses
+on:
+  workflow_dispatch:
+  push:
+    branches: [launch]
+    paths: [scripts/save_responses.py]
+permissions:
+  contents: write
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - env:
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+        run: python scripts/save_responses.py "$RUNNER_TEMP/responses"
+      - name: Publish as the responses branch (one commit, replaced each time)
+        run: |
+          cd "$RUNNER_TEMP/responses"
+          git init -q -b responses && git add -A
+          git -c user.name="nexora-training" -c user.email="nexora-training@users.noreply.github.com" commit -qm "Responses $(date -u +%F)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" responses

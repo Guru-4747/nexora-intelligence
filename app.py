@@ -15,6 +15,7 @@ page = st.navigation([
     st.Page("views/scenario.py", title="Scenario Lab", icon=":material/tune:"),
     st.Page("views/roads.py", title="Routes and closures", icon=":material/alt_route:"),
     st.Page("views/model.py", title="ML forecast", icon=":material/model_training:"),
+    st.Page("views/health.py", title="Data health", icon=":material/monitor_heart:"),
     st.Page("views/report.py", title="City report", icon=":material/description:"),
 ])
 st.sidebar.selectbox("City", [c.name for c in load_cities()], key="city")

@@ -106,3 +106,22 @@ def before_after(before: pd.Series, after: pd.Series, city, dark: bool, unit: st
     fig = _layout(fig, unit, 320)
     fig.update_xaxes(tickformat="%H:%M<br>%d %b", dtick=None, nticks=8)
     return fig
+
+
+def saved_hours(grid: pd.DataFrame, names: dict, city, dark: bool) -> go.Figure:
+    """A strip a source, a cell an hour. Missed hours also carry a cross, so colour is not the only sign."""
+    ink = INK[dark]
+    x = _local(grid.columns.to_series(), city.timezone)
+    words = {1: "Saved", 0: "Nothing saved", -1: "Not collecting yet"}
+    fig = go.Figure(go.Heatmap(
+        z=grid.to_numpy(), x=x, y=[names[s] for s in grid.index], zmin=-1, zmax=1, showscale=False, xgap=2, ygap=6,
+        colorscale=[[0, "#3a3a3a" if dark else "#e6e6e6"], [0.33, "#3a3a3a" if dark else "#e6e6e6"], [0.33, "#e76624"], [0.67, "#e76624"], [0.67, ink["model"]], [1, ink["model"]]],
+        text=[[words[v] for v in row] for row in grid.to_numpy()], hovertemplate="%{y}, %{x|%d %b %H:%M}: %{text}<extra></extra>"))
+    miss = [(x.iloc[j], names[s]) for i, s in enumerate(grid.index) for j in range(grid.shape[1]) if grid.iat[i, j] == 0]
+    if miss:
+        fig.add_scatter(x=[m[0] for m in miss], y=[m[1] for m in miss], mode="markers", hoverinfo="skip", showlegend=False,
+                        marker=dict(symbol="x-thin", size=8, line=dict(width=2, color="#191919")))
+    fig.update_layout(height=210, margin=dict(l=0, r=0, t=8, b=0), plot_bgcolor="rgba(0,0,0,0)")
+    fig.update_xaxes(showgrid=False, tickformat="%d %b, %H:%M", dtick=6 * 3_600_000)
+    fig.update_yaxes(autorange="reversed", showgrid=False)
+    return fig
