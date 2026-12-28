@@ -18,7 +18,8 @@ Every value shows its source, its age, and whether it was measured or modelled.
 | 5. Flood susceptibility map | Done |
 | 6. Scenario Lab | Done |
 | 7. Roads and live traffic | Done. Live speeds show only on your own computer |
-| 8 to 9 | Planned |
+| 8. Assistant and reports | Done. The optional Gemini helper is untried with a real key |
+| 9 | Planned |
 
 Every step is in the [build plan](docs/PLAN.md).
 
@@ -33,9 +34,23 @@ Every step is in the [build plan](docs/PLAN.md).
 - **Routes and closures:** pick From and To, with suggestions as you type, to see the quickest way, another way, the areas passed and which are flood-prone. Or type "close Outer Ring Road near Bellandur" to see the way round, the extra time and which journeys are affected, for all six cities. Times use assumed speeds, not live traffic
 - **Live speeds (own computer only):** current speed against empty-road speed on ten major roads, from TomTom. Needs a free `TOMTOM_API_KEY` in `.env`. TomTom's free plan is for your own testing and bans storing results, so the public app doesn't show this and nothing is saved
 - **Maps:** every map shows streets, shops, hospitals and landmarks from OpenStreetMap, suggests places as you type in its search box, and explains any spot you click
+- **Ask NEXORA:** ask in plain words, such as "Will it rain in Chennai tomorrow?" or "What if Bellandur gets 80 mm of rain?". Answers use only the app's own data, show their sources, and say no when there is nothing to go on
+- **City report:** a PDF with conditions now, the next 24 hours, a flood map, official advice, helplines, model results and sources
 - **ML forecast:** the next 24 hours at each airport, corrected by a model, with its live and long-term accuracy
 
 If a source is down, the app says so and shows the last saved values with their real age.
+
+## The assistant
+
+Fixed rules read the question, `nexora/tools.py` looks up the values, and fixed sentences present them. No AI model
+writes an answer, and any answer with a number that is not in the looked-up values is held back.
+Advice comes from 7 published documents in our own words (`config/guidance.yaml`).
+
+Our 42 test questions, 10 of which must be refused, all pass. We wrote them and fixed the rules against them, so
+expect a lower score on new questions. English only.
+
+**Optional:** put a free [Gemini key](https://aistudio.google.com/apikey) in `.env` as `GEMINI_API_KEY`. It helps only with
+questions the rules can't read, and sees only the question. On the free plan Google may keep and read what is typed.
 
 ## The ML model
 
@@ -200,6 +215,9 @@ To collect on your own computer instead: `python -m nexora.collector --every 60`
 | `nexora/aqi.py` | India's AQI rules |
 | `nexora/flood.py`, `maps/` | Flood map data, scoring and reasons |
 | `nexora/places.py` | Place search and the nearest stations |
+| `nexora/ask.py`, `assistant.py`, `tools.py` | Read a question, look up the values, write the answer |
+| `nexora/library.py`, `config/guidance.yaml` | Published advice, helplines and the search over them |
+| `nexora/report.py` | The PDF city report |
 | `app.py`, `views/` | The Streamlit app and its pages |
 | `scripts/live_check.py` | Tries every live source and page. Runs from the Actions tab |
 

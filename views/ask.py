@@ -22,8 +22,8 @@ def send(text: str) -> None:
 
 def show(a: assistant.Answer, n: int, newest: bool) -> None:
     st.markdown(f"#### {a.title}")
-    for line in a.lines:
-        st.markdown(line if len(a.lines) < 4 else f"- {line}")
+    if a.lines:
+        st.markdown("\n\n".join(a.lines) if len(a.lines) < 4 else "\n".join(f"- {x}" for x in a.lines))
     if a.question.read_by == "gemini":
         st.caption("Gemini helped read this question. The answer is from this app's data.")
     if newest and a.question.kind == "scenario" and a.question.what_if:
@@ -68,8 +68,9 @@ if gemini.key():
     st.caption("When fixed rules can't read a question, it goes to Google's Gemini to be sorted. Google may keep it and people there may read it, so don't type anything private.")
 if not state["ask-log"]:
     st.markdown("**Try one of these**")
-    for column, text in zip(st.columns(len(assistant.EXAMPLES)), assistant.EXAMPLES):
-        column.button(text, on_click=send, args=(text,), width="stretch", key=f"try-{text}")
+    pair = st.columns(2)
+    for i, text in enumerate(assistant.EXAMPLES):
+        pair[i % 2].button(text, on_click=send, args=(text,), width="stretch", key=f"try-{text}")
 
 typed = st.chat_input("For example: will it rain in Chennai tomorrow?", max_chars=MOST, key="ask-text")
 send(typed)

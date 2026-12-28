@@ -157,7 +157,7 @@ def _air_now(q: Question, city: City, place) -> Answer:
         a.title = f"The air {near}{where} is {v['category'].lower()}: AQI {v['aqi']} over the last 24 hours."
         a.said.append("24")
         if "pm25" in v:
-            a.lines.append(f"The newest PM2.5 reading is {v['pm25_text']}." if place else f"PM2.5 now is {v['pm25_text']}.")
+            a.lines.append(f"The newest single PM2.5 reading is {v['pm25_text']}." if place else f"PM2.5 now is {v['pm25_text']}.")
     elif "pm25" in v:
         a.title = f"PM2.5 {near}{where} is {v['pm25_text']}."
     elif f.facts:

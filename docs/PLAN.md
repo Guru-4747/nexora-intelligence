@@ -143,16 +143,16 @@ This is the main differentiator. Build the calculations with sliders first; type
 
 ### Phase 8: Assistant and reports
 
-- [ ] Wrap existing functions as tools: `get_current`, `get_forecast`, `get_coverage`, `run_scenario`, `search_documents`
-- [ ] Have the model turn a typed question into structured fields, then check them with Pydantic
-- [ ] For a scenario, show the fields it understood and let the user edit them before running
-- [ ] Collect 10–15 trusted documents, such as city disaster plans and heat action plans, and search them with BM25
-- [ ] Check that every number in an answer appears in a tool result. If one does not, block the answer and show the raw data
-- [ ] Set up the model order: cloud free tier, second cloud free tier, then a plain template with no model
-- [ ] Generate a downloadable city report with sources, times, model versions and the disclaimer
-- [ ] Write 30 test questions, including ones it must refuse, and record the score
+- [x] Wrap existing functions as tools the assistant can call (`nexora/tools.py`)
+- [x] Turn a typed question into structured fields, checked with Pydantic. Fixed rules do this first, and Gemini only helps when they can't
+- [x] For a scenario, show the fields it understood and let the user edit them. It runs at once, and again on every change
+- [x] Collect trusted documents and search them with BM25. There are 7 so far, short of the 10 to 15 planned, plus a helpline list for each city
+- [x] Check that every number in an answer appears in a tool result. If one does not, block the answer and show the raw data
+- [x] Set up the order: fixed rules, then Gemini's free tier if there is a key. Answers are always fixed sentences, so no second provider is needed. Gemini has not been tried with a real key yet
+- [x] Generate a downloadable city report (PDF) with sources, times, model versions and the disclaimer
+- [x] Write test questions, including ones it must refuse: 42, with 10 refusals. All pass, but we wrote them and fixed the rules against them, so real questions will do worse
 
-Check your cloud limits first. [Groq’s limits page](https://console.groq.com/docs/rate-limits) now lists 100 requests a day per model. Gemini shows your own project’s limits in AI Studio. Cache repeated questions and cap each visitor at about 5 a day.
+Gemini shows your own project’s limits in AI Studio. The app caches repeated questions, sends at most 5 a visit and 100 a day, and says on the page that Google may keep and read them.
 
 **Done when:** “What if Chennai gets 50% more rain for six hours?” runs a real simulation, and a question about an unsupported city is refused clearly.
 
