@@ -267,7 +267,7 @@ def pollution() -> None:
         pair("Nearest station AQI", f"{near['aqi']:.0f} · {near['category']}", f"{new['aqi']:.0f} · {new['category']}",
              (note, note), observed)
     old, new_ = before.set_index("location_id"), after.set_index("location_id")
-    maps.show(city, place=place, height=600, legend=ui.AQI_LEGEND, key="pollution", points=[
+    maps.show(city, place=place, height=600, legend=ui.AQI_LEGEND, key="pollution", reach=True, points=[
         maps.point(r.latitude, r.longitude, r.location_name, "Air-quality station",
                    [f"Today: AQI {old.at[i, 'aqi']:.0f}, {old.at[i, 'category']}", f"Your scenario: AQI {r.aqi:.0f}, {r.category}"],
                    maps.aqi_look(r.aqi), maps.aqi_look(old.at[i, "aqi"])) for i, r in zip(new_.index, new_.itertuples())],
@@ -320,7 +320,7 @@ def wind() -> None:
     angle = np.deg2rad(day[0]["wind_direction_10m"])
     east, south = float(-np.sin(angle).mean()), float(np.cos(angle).mean())
     size = max((east**2 + south**2) ** 0.5, 1e-6)
-    maps.show(city, place=place, height=600, legend=ui.PM_LEGEND[:-1], key="wind", points=[
+    maps.show(city, place=place, height=600, legend=ui.PM_LEGEND[:-1], key="wind", reach=True, points=[
         maps.point(r.latitude, r.longitude, r.name, "Air-quality station",
                    [f"PM2.5 in about 24 hours, today's forecast: {far[0].at[i, 'model']:.0f} µg/m³", f"Your scenario: {r.model:.0f} µg/m³"],
                    maps.pm_look(r.model), maps.pm_look(far[0].at[i, "model"])) for i, r in zip(far[1].index, far[1].itertuples(index=False))],

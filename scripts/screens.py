@@ -26,6 +26,7 @@ def map_frame(page):
 with sync_playwright() as p:
     browser = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
     page = browser.new_page(viewport={"width": 1360, "height": 1000})
+    page.on("response", lambda r: problems.append(f"{r.status} {r.url[:160]}") if r.status >= 400 else None)
     page.on("console", lambda m: problems.append(m.text[:300]) if m.type == "error" else None)
 
     def shot(name):
@@ -77,8 +78,36 @@ with sync_playwright() as p:
         f.click("#find form button")
         f.wait_for_selector("#hits li button", timeout=20_000)
         f.click("#hits li button")
-        page.wait_for_timeout(5000)
+        page.wait_for_timeout(6000)
+        f.evaluate("window.nexoraMap.triggerRepaint()")
+        page.wait_for_timeout(2500)
         shot("flood-search")
+        print("search map canvas", f.evaluate("(() => { const c = window.nexoraMap.getCanvas(); return [c.width, c.height, window.nexoraMap.areTilesLoaded()] })()"))
+
+    def place():
+        page.goto(f"{URL}/place")
+        box = page.get_by_placeholder("For example Koramangala")
+        box.wait_for(timeout=90_000)
+        box.fill("Koramangala")
+        box.press("Enter")
+        page.get_by_text("On the map").wait_for(timeout=120_000)
+        page.wait_for_timeout(3000)
+        map_frame(page)
+        shot("place")
+
+    def chennai():
+        page.goto(f"{URL}/scenario")
+        box = page.get_by_label("Type a scenario")
+        box.wait_for(timeout=90_000)
+        box.fill("heavy rain in chennai")
+        box.press("Enter")
+        page.get_by_text("Chennai Scenario Lab").wait_for(timeout=90_000)
+        page.wait_for_timeout(5000)
+        map_frame(page)
+        shot("lab-chennai")
+        page.mouse.wheel(0, 720)
+        page.wait_for_timeout(2500)
+        shot("lab-chennai-table")
 
     def overview():
         page.goto(URL)
@@ -91,5 +120,7 @@ with sync_playwright() as p:
     step("wind", kind("wind", "Wind, rain and PM2.5"))
     step("flood", flood)
     step("overview", overview)
+    step("place", place)
+    step("chennai", chennai)
     browser.close()
 print("console errors:", sorted(set(problems))[:15])

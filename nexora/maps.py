@@ -10,6 +10,7 @@ import streamlit.components.v1 as components
 
 from nexora import aqi, flood
 from nexora.config import ROOT
+from nexora.sources.openaq import distance_km
 
 VERSION = "5.24.2"
 SRI = "sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF"
@@ -105,16 +106,20 @@ def point(lat: float, lon: float, name: str, kind: str, lines: list[str], look: 
     return {"lat": float(lat), "lon": float(lon), "name": name, "kind": kind, "lines": lines, **look, "before": before}
 
 
-def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, play=None, legend=(), key="map") -> str:
-    """shown: a score per flood area to colour the map with. pins: areas to number. play: values by the hour."""
+def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, play=None, legend=(),
+         reach=False, key="map") -> str:
+    """shown: a score per flood area to colour the map with. pins: areas to number. play: values by the hour.
+    reach: with a place, also show the nearest station."""
     rings = _areas(city.id)
     lats, lons = [y for a in rings for _, y in a["c"]], [x for a in rings for x, _ in a["c"]]
     box = [min(lons), min(lats), max(lons), max(lats)]
     data = {"id": f"{key}:{city.id}:{place.name if place else ''}", "style": STYLE, "box": box, "ramp": RAMP,
             "center": [city.longitude, city.latitude], "zoom": 10.5, "points": list(points),
             "marks": places(city.id)["marks"], "legend": [*legend, *LAND], "play": play}
-    if shown is not None:
-        data["areas"] = [{k: a[k] for k in ("n", "s", "c", "l")} | {"v": int(v)} for a, v in zip(rings, shown)]
+    # Every map gets the areas, so a click anywhere can explain the spot. Only some shade them.
+    data["shade"] = shown is not None
+    data["areas"] = [{k: a[k] for k in ("n", "s", "c", "l")} | {"v": int(v)}
+                     for a, v in zip(rings, shown if shown is not None else [0] * len(rings))]
     if listed is not None:
         data["listed"] = listed[["lat", "lon"]].round(5).values.tolist()
         data["listedName"] = f"Flood point listed by {flood.info(city.id)['list']['by']}"
@@ -123,6 +128,10 @@ def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, pla
     if place:
         data["place"] = {"lat": place.latitude, "lon": place.longitude, "name": place.name, "detail": place.detail}
         data["center"], data["zoom"] = [place.longitude, place.latitude], 15
+        if reach and points:  # zoom out far enough to show the nearest station too
+            near = min(points, key=lambda p: distance_km(place.latitude, place.longitude, p["lat"], p["lon"]))
+            y, x = [near["lat"], place.latitude], [near["lon"], place.longitude]
+            data["bounds"] = [[min(x), min(y)], [max(x), max(y)]]
     elif shown is not None:
         data["bounds"] = [box[:2], box[2:]]
     elif points:
