@@ -1,0 +1,607 @@
+{
+ "saved_at": "2026-12-28T13:50:05+00:00",
+ "answer": {
+  "meta": {
+   "name": "openaq-api",
+   "website": "/",
+   "page": 1,
+   "limit": 1000,
+   "found": 107
+  },
+  "results": [
+   {
+    "id": 6254594,
+    "name": "Talkatora Garden, Delhi - DPCC",
+    "locality": null,
+    "timezone": "Asia/Kolkata",
+    "country": {
+     "id": 9,
+     "code": "IN",
+     "name": "India"
+    },
+    "owner": {
+     "id": 1,
+     "name": "OpenAQ admin"
+    },
+    "provider": {
+     "id": 168,
+     "name": "CPCB"
+    },
+    "isMobile": false,
+    "isMonitor": false,
+    "instruments": [
+     {
+      "id": 1,
+      "name": "N/A"
+     }
+    ],
+    "sensors": [
+     {
+      "id": 15554202,
+      "name": "co µg/m³",
+      "parameter": {
+       "id": 4,
+       "name": "co",
+       "units": "µg/m³",
+       "displayName": "CO mass"
+      }
+     },
+     {
+      "id": 15554203,
+      "name": "no µg/m³",
+      "parameter": {
+       "id": 19843,
+       "name": "no",
+       "units": "µg/m³",
+       "displayName": "NO mass"
+      }
+     },
+     {
+      "id": 15554204,
+      "name": "no2 µg/m³",
+      "parameter": {
+       "id": 5,
+       "name": "no2",
+       "units": "µg/m³",
+       "displayName": "NO₂ mass"
+      }
+     },
+     {
+      "id": 15554205,
+      "name": "nox ppb",
+      "parameter": {
+       "id": 23,
+       "name": "nox",
+       "units": "ppb",
+       "displayName": "NOX"
+      }
+     },
+     {
+      "id": 15554206,
+      "name": "o3 µg/m³",
+      "parameter": {
+       "id": 3,
+       "name": "o3",
+       "units": "µg/m³",
+       "displayName": "O₃ mass"
+      }
+     },
+     {
+      "id": 15554207,
+      "name": "pm10 µg/m³",
+      "parameter": {
+       "id": 1,
+       "name": "pm10",
+       "units": "µg/m³",
+       "displayName": "PM10"
+      }
+     },
+     {
+      "id": 15554208,
+      "name": "pm25 µg/m³",
+      "parameter": {
+       "id": 2,
+       "name": "pm25",
+       "units": "µg/m³",
+       "displayName": "PM2.5"
+      }
+     },
+     {
+      "id": 15554209,
+      "name": "relativehumidity %",
+      "parameter": {
+       "id": 98,
+       "name": "relativehumidity",
+       "units": "%",
+       "displayName": "RH"
+      }
+     },
+     {
+      "id": 15554210,
+      "name": "so2 µg/m³",
+      "parameter": {
+       "id": 6,
+       "name": "so2",
+       "units": "µg/m³",
+       "displayName": "SO₂ mass"
+      }
+     },
+     {
+      "id": 15554211,
+      "name": "temperature c",
+      "parameter": {
+       "id": 100,
+       "name": "temperature",
+       "units": "c",
+       "displayName": "Temperature (C)"
+      }
+     },
+     {
+      "id": 15554212,
+      "name": "wind_direction deg",
+      "parameter": {
+       "id": 22,
+       "name": "wind_direction",
+       "units": "deg",
+       "displayName": "Wind direction"
+      }
+     },
+     {
+      "id": 15554213,
+      "name": "wind_speed m/s",
+      "parameter": {
+       "id": 34,
+       "name": "wind_speed",
+       "units": "m/s",
+       "displayName": "Wind speed"
+      }
+     }
+    ],
+    "coordinates": {
+     "latitude": 28.62181,
+     "longitude": 77.1944633
+    },
+    "licenses": null,
+    "bounds": [
+     77.1944633,
+     28.62181,
+     77.1944633,
+     28.62181
+    ],
+    "distance": null,
+    "datetimeFirst": {
+     "utc": "2026-02-27T15:30:00Z",
+     "local": "2026-02-27T21:00:00+05:30"
+    },
+    "datetimeLast": {
+     "utc": "2026-12-28T11:30:00Z",
+     "local": "2026-12-28T17:00:00+05:30"
+    }
+   },
+   {
+    "id": 13,
+    "name": "Delhi Technological University, Delhi - CPCB",
+    "locality": null,
+    "timezone": "Asia/Kolkata",
+    "country": {
+     "id": 9,
+     "code": "IN",
+     "name": "India"
+    },
+    "owner": {
+     "id": 4,
+     "name": "Unknown Governmental Organization"
+    },
+    "provider": {
+     "id": 168,
+     "name": "CPCB"
+    },
+    "isMobile": false,
+    "isMonitor": true,
+    "instruments": [
+     {
+      "id": 2,
+      "name": "Government Monitor"
+     }
+    ],
+    "sensors": [
+     {
+      "id": 13866,
+      "name": "no2 µg/m³",
+      "parameter": {
+       "id": 5,
+       "name": "no2",
+       "units": "µg/m³",
+       "displayName": "NO₂ mass"
+      }
+     },
+     {
+      "id": 24,
+      "name": "o3 µg/m³",
+      "parameter": {
+       "id": 3,
+       "name": "o3",
+       "units": "µg/m³",
+       "displayName": "O₃ mass"
+      }
+     },
+     {
+      "id": 13864,
+      "name": "pm25 µg/m³",
+      "parameter": {
+       "id": 2,
+       "name": "pm25",
+       "units": "µg/m³",
+       "displayName": "PM2.5"
+      }
+     }
+    ],
+    "coordinates": {
+     "latitude": 28.744,
+     "longitude": 77.12
+    },
+    "licenses": null,
+    "bounds": [
+     77.12,
+     28.744,
+     77.12,
+     28.744
+    ],
+    "distance": null,
+    "datetimeFirst": {
+     "utc": "2016-11-02T19:00:00Z",
+     "local": "2016-11-03T00:30:00+05:30"
+    },
+    "datetimeLast": {
+     "utc": "2018-02-22T04:00:00Z",
+     "local": "2018-02-22T09:30:00+05:30"
+    }
+   },
+   {
+    "id": 15,
+    "name": "IGI Airport",
+    "locality": null,
+    "timezone": "Asia/Kolkata",
+    "country": {
+     "id": 9,
+     "code": "IN",
+     "name": "India"
+    },
+    "owner": {
+     "id": 4,
+     "name": "Unknown Governmental Organization"
+    },
+    "provider": {
+     "id": 168,
+     "name": "CPCB"
+    },
+    "isMobile": false,
+    "isMonitor": true,
+    "instruments": [
+     {
+      "id": 2,
+      "name": "Government Monitor"
+     }
+    ],
+    "sensors": [
+     {
+      "id": 27,
+      "name": "co µg/m³",
+      "parameter": {
+       "id": 4,
+       "name": "co",
+       "units": "µg/m³",
+       "displayName": "CO mass"
+      }
+     },
+     {
+      "id": 28,
+      "name": "no2 µg/m³",
+      "parameter": {
+       "id": 5,
+       "name": "no2",
+       "units": "µg/m³",
+       "displayName": "NO₂ mass"
+      }
+     },
+     {
+      "id": 29,
+      "name": "o3 µg/m³",
+      "parameter": {
+       "id": 3,
+       "name": "o3",
+       "units": "µg/m³",
+       "displayName": "O₃ mass"
+      }
+     },
+     {
+      "id": 26,
+      "name": "pm10 µg/m³",
+      "parameter": {
+       "id": 1,
+       "name": "pm10",
+       "units": "µg/m³",
+       "displayName": "PM10"
+      }
+     },
+     {
+      "id": 30,
+      "name": "pm25 µg/m³",
+      "parameter": {
+       "id": 2,
+       "name": "pm25",
+       "units": "µg/m³",
+       "displayName": "PM2.5"
+      }
+     }
+    ],
+    "coordinates": {
+     "latitude": 28.56,
+     "longitude": 77.094
+    },
+    "licenses": null,
+    "bounds": [
+     77.094,
+     28.56,
+     77.094,
+     28.56
+    ],
+    "distance": null,
+    "datetimeFirst": null,
+    "datetimeLast": null
+   },
+   {
+    "id": 16,
+    "name": "Civil Lines",
+    "locality": null,
+    "timezone": "Asia/Kolkata",
+    "country": {
+     "id": 9,
+     "code": "IN",
+     "name": "India"
+    },
+    "owner": {
+     "id": 4,
+     "name": "Unknown Governmental Organization"
+    },
+    "provider": {
+     "id": 168,
+     "name": "CPCB"
+    },
+    "isMobile": false,
+    "isMonitor": true,
+    "instruments": [
+     {
+      "id": 2,
+      "name": "Government Monitor"
+     }
+    ],
+    "sensors": [
+     {
+      "id": 33,
+      "name": "co µg/m³",
+      "parameter": {
+       "id": 4,
+       "name": "co",
+       "units": "µg/m³",
+       "displayName": "CO mass"
+      }
+     },
+     {
+      "id": 32,
+      "name": "no2 µg/m³",
+      "parameter": {
+       "id": 5,
+       "name": "no2",
+       "units": "µg/m³",
+       "displayName": "NO₂ mass"
+      }
+     },
+     {
+      "id": 31,
+      "name": "pm10 µg/m³",
+      "parameter": {
+       "id": 1,
+       "name": "pm10",
+       "units": "µg/m³",
+       "displayName": "PM10"
+      }
+     },
+     {
+      "id": 34,
+      "name": "pm25 µg/m³",
+      "parameter": {
+       "id": 2,
+       "name": "pm25",
+       "units": "µg/m³",
+       "displayName": "PM2.5"
+      }
+     }
+    ],
+    "coordinates": {
+     "latitude": 28.6787,
+     "longitude": 77.2262
+    },
+    "licenses": null,
+    "bounds": [
+     77.2262,
+     28.6787,
+     77.2262,
+     28.6787
+    ],
+    "distance": null,
+    "datetimeFirst": null,
+    "datetimeLast": null
+   },
+   {
+    "id": 17,
+    "name": "R K Puram, Delhi - DPCC",
+    "locality": null,
+    "timezone": "Asia/Kolkata",
+    "country": {
+     "id": 9,
+     "code": "IN",
+     "name": "India"
+    },
+    "owner": {
+     "id": 8524,
+     "name": "Delhi Pollution Control Committee"
+    },
+    "provider": {
+     "id": 168,
+     "name": "CPCB"
+    },
+    "isMobile": false,
+    "isMonitor": true,
+    "instruments": [
+     {
+      "id": 2,
+      "name": "Government Monitor"
+     }
+    ],
+    "sensors": [
+     {
+      "id": 12234782,
+      "name": "co µg/m³",
+      "parameter": {
+       "id": 4,
+       "name": "co",
+       "units": "µg/m³",
+       "displayName": "CO mass"
+      }
+     },
+     {
+      "id": 12234783,
+      "name": "no µg/m³",
+      "parameter": {
+       "id": 19843,
+       "name": "no",
+       "units": "µg/m³",
+       "displayName": "NO mass"
+      }
+     },
+     {
+      "id": 12234784,
+      "name": "no2 µg/m³",
+      "parameter": {
+       "id": 5,
+       "name": "no2",
+       "units": "µg/m³",
+       "displayName": "NO₂ mass"
+      }
+     },
+     {
+      "id": 14340713,
+      "name": "nox ppb",
+      "parameter": {
+       "id": 23,
+       "name": "nox",
+       "units": "ppb",
+       "displayName": "NOX"
+      }
+     },
+     {
+      "id": 12234785,
+      "name": "o3 µg/m³",
+      "parameter": {
+       "id": 3,
+       "name": "o3",
+       "units": "µg/m³",
+       "displayName": "O₃ mass"
+      }
+     },
+     {
+      "id": 12234786,
+      "name": "pm10 µg/m³",
+      "parameter": {
+       "id": 1,
+       "name": "pm10",
+       "units": "µg/m³",
+       "displayName": "PM10"
+      }
+     },
+     {
+      "id": 12234787,
+      "name": "pm25 µg/m³",
+      "parameter": {
+       "id": 2,
+       "name": "pm25",
+       "units": "µg/m³",
+       "displayName": "PM2.5"
+      }
+     },
+     {
+      "id": 12234788,
+      "name": "relativehumidity %",
+      "parameter": {
+       "id": 98,
+       "name": "relativehumidity",
+       "units": "%",
+       "displayName": "RH"
+      }
+     },
+     {
+      "id": 12234789,
+      "name": "so2 µg/m³",
+      "parameter": {
+       "id": 6,
+       "name": "so2",
+       "units": "µg/m³",
+       "displayName": "SO₂ mass"
+      }
+     },
+     {
+      "id": 12234790,
+      "name": "temperature c",
+      "parameter": {
+       "id": 100,
+       "name": "temperature",
+       "units": "c",
+       "displayName": "Temperature (C)"
+      }
+     },
+     {
+      "id": 14340714,
+      "name": "wind_direction deg",
+      "parameter": {
+       "id": 22,
+       "name": "wind_direction",
+       "units": "deg",
+       "displayName": "Wind direction"
+      }
+     },
+     {
+      "id": 14340715,
+      "name": "wind_speed m/s",
+      "parameter": {
+       "id": 34,
+       "name": "wind_speed",
+       "units": "m/s",
+       "displayName": "Wind speed"
+      }
+     }
+    ],
+    "coordinates": {
+     "latitude": 28.563262,
+     "longitude": 77.186937
+    },
+    "licenses": null,
+    "bounds": [
+     77.186937,
+     28.563262,
+     77.186937,
+     28.563262
+    ],
+    "distance": null,
+    "datetimeFirst": {
+     "utc": "2016-02-05T14:55:00Z",
+     "local": "2016-02-05T20:25:00+05:30"
+    },
+    "datetimeLast": {
+     "utc": "2026-12-28T11:30:00Z",
+     "local": "2026-12-28T17:00:00+05:30"
+    }
+   }
+  ]
+ }
+}
