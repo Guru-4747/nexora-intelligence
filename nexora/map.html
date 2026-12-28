@@ -64,7 +64,7 @@ function start() {
   const map = window.nexoraMap = new maplibregl.Map({
     container: "map", style: D.style, center: saved ? saved.c : D.center, zoom: saved ? saved.z : D.zoom,
     minZoom: 7, cooperativeGestures: true, attributionControl: { compact: true } })
-  if (!saved && D.bounds) map.fitBounds(D.bounds, { padding: 50, animate: false, maxZoom: 14 })
+  if (!saved && D.bounds) map.fitBounds(D.bounds, { padding: D.play || D.lines ? { top: 65, bottom: 110, left: 50, right: 60 } : 50, animate: false, maxZoom: 14 })
   map.on("moveend", () => { try { sessionStorage.setItem(store, JSON.stringify({ c: map.getCenter().toArray(), z: map.getZoom() })) } catch (e) {} })
   map.addControl(new maplibregl.NavigationControl(), "top-right")
   map.addControl(new maplibregl.FullscreenControl({ container: $("wrap") }), "top-right")
@@ -93,7 +93,8 @@ function start() {
   // ---- layers
   const LAND = { hospital: ["#b3261e", "H", "Hospital"], station: ["#1757ac", "T", "Railway or metro station"], underpass: ["#5b5b5b", "U", "Underpass or tunnel"] }
   map.on("load", () => {
-    const layers = map.getStyle().layers, label = (layers.find(l => l.type === "symbol") || {}).id
+    const layers = map.getStyle().layers, label = (layers[layers.reduce((k, l, i) => l.type === "symbol" ? k : i, -1) + 1] || {}).id
+    // label: the first name layer above every road and bridge, so our colours sit between the two.
     // Show shops, schools, temples and other points as soon as the map data has them.
     for (const l of layers) if (l["source-layer"] === "poi") map.setLayerZoomRange(l.id, 14, 24)
     if (D.shade) {

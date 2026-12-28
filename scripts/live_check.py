@@ -80,6 +80,13 @@ for city in load_cities():
                                          or str([i.value[:110] for i in at.info])))
         if at.exception or not (at.metric or at.info):
             problems.append(f"scenario {kind} for {city.name}: {[e.value for e in at.exception]}")
+    at = AppTest.from_file(str(ROOT / "views/roads.py"), default_timeout=90)
+    at.session_state["city"] = city.name
+    at.run()
+    print(f"{'':10} roads: {at.subheader[0].value if at.subheader else ''} " + "; ".join(f"{m.label} {m.value}" for m in at.metric[:6])
+          + f" {[w.value[:140] for w in at.warning]}")
+    if at.exception or not at.metric:
+        problems.append(f"roads page for {city.name}: {[e.value for e in at.exception]} {[w.value for w in at.warning]}")
 for style in (maps.STYLE, f"https://cdn.jsdelivr.net/npm/maplibre-gl@{maps.VERSION}/dist/maplibre-gl.js"):
     r = http.session.get(style, timeout=20)
     if not r.ok:

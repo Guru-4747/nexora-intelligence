@@ -8,7 +8,7 @@ from nexora.config import load_cities
 START = {"bengaluru": ("Outer Ring Road", "Bellandur"), "chennai": ("Anna Salai", "Thousand Lights"),
          "salem": ("Junction Road", "Salem Junction"), "mumbai": ("Western Express Highway", "Andheri"),
          "delhi": ("Mathura Road", "Ashram"), "hyderabad": ("Sardar Patel Road", "Begumpet")}
-USUAL, DETOUR, SHUT = "#1757ac", "#d9480f", "#b3261e"
+USUAL, DETOUR, SHUT = "#00785f", "#f0700a", "#191919"
 SIMULATED = ":orange-badge[Simulated]"
 city, state = ui.current_city(), st.session_state
 
@@ -113,17 +113,18 @@ def compare(title: str, before: roads.Route, after: roads.Route | None, key: str
     """One journey: cards, map and the roads to follow."""
     st.markdown(f"**{title}** {SIMULATED}")
     more = after.seconds - before.seconds if after else 0
-    extra = (after.metres - before.metres) if after else 0
-    values = ((("Usual way"), f"{km(before.metres)}, {minutes(before.seconds)}"),
-              ("Way round", f"{km(after.metres)}, {minutes(after.seconds)}" if after else "None found"),
-              ("Difference", (f"{more / 60:+.1f} min, {extra / 1000:+.1f} km") if after else "Cut off"))
-    for column, (name, value) in zip(st.columns(3), values):
+    values = (("Usual way", minutes(before.seconds), km(before.metres)),
+              ("Way round", minutes(after.seconds) if after else "None", km(after.metres) if after else "No other road joins these ends"),
+              ("Extra time", f"{more / 60:+.1f} min" if after else "Cut off",
+               f"{(after.metres - before.metres) / 1000:+.1f} km, without queues" if after else ""))
+    for column, (name, value, note) in zip(st.columns(3), values):
         with column.container(border=True, height="stretch"):
             st.metric(name, value)
-    lines = [{"path": before.path, "color": USUAL, "width": 6}]
+            st.caption(note)
+    lines = [{"path": before.path, "color": USUAL, "width": 11}]
     cars = [{"path": before.path, "color": USUAL, "name": "Usual way", "seconds": before.seconds}]
     if after:
-        lines.append({"path": after.path, "color": DETOUR, "width": 6})
+        lines.append({"path": after.path, "color": DETOUR, "width": 5})
         cars.append({"path": after.path, "color": DETOUR, "name": "Way round", "seconds": after.seconds})
     lines += [{"path": s, "color": SHUT, "width": 7, "dash": True} for s in shut.shapes[:400]]
     note = f"Usual way {minutes(before.seconds)}. " + (f"Way round {minutes(after.seconds)}." if after else "No way round.")
