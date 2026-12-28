@@ -3,7 +3,7 @@
 Live city intelligence for Bengaluru, Chennai, Salem, Mumbai, Delhi and Hyderabad.
 Every value shows its source, its age, and whether it was measured or modelled.
 
-**[Watch the 2.5-minute demo](https://github.com/Guru-4747/nexora-intelligence/raw/demo/nexora-demo.mp4)** (no sound, with captions)
+**[Watch the demo, under 3 minutes](https://github.com/Guru-4747/nexora-intelligence/raw/demo/nexora-demo.mp4)** (no sound, with captions)
 
 **[Open the live app](https://nexora-intelligence-yxkxcgwmnxc2ru2aervwzv.streamlit.app)**
 (it sleeps after about 12 hours without visitors; press the button to wake it)
