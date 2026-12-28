@@ -6,7 +6,7 @@ import json
 from functools import lru_cache
 
 import pandas as pd
-import streamlit.components.v1 as components
+import streamlit as st
 
 from nexora import aqi, flood
 from nexora.config import ROOT
@@ -107,9 +107,9 @@ def point(lat: float, lon: float, name: str, kind: str, lines: list[str], look: 
 
 
 def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, play=None, legend=(),
-         reach=False, key="map") -> str:
+         reach=False, lines=(), cars=(), note="", key="map") -> str:
     """shown: a score per flood area to colour the map with. pins: areas to number. play: values by the hour.
-    reach: with a place, also show the nearest station."""
+    reach: with a place, also show the nearest station. lines: routes to draw. cars: dots that drive along them."""
     rings = _areas(city.id)
     lats, lons = [y for a in rings for _, y in a["c"]], [x for a in rings for x, _ in a["c"]]
     box = [min(lons), min(lats), max(lons), max(lats)]
@@ -132,11 +132,20 @@ def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, pla
             near = min(points, key=lambda p: distance_km(place.latitude, place.longitude, p["lat"], p["lon"]))
             y, x = [near["lat"], place.latitude], [near["lon"], place.longitude]
             data["bounds"] = [[min(x), min(y)], [max(x), max(y)]]
+    elif lines:
+        y, x = [p[0] for l in lines for p in l["path"]], [p[1] for l in lines for p in l["path"]]
+        data["bounds"] = [[min(x), min(y)], [max(x), max(y)]]
     elif shown is not None:
         data["bounds"] = [box[:2], box[2:]]
     elif points:
         y, x = [p["lat"] for p in points], [p["lon"] for p in points]
         data["bounds"] = [[min(x), min(y)], [max(x), max(y)]]
+    if lines:
+        def flip(path):
+            return [[round(float(x), 5), round(float(y), 5)] for y, x in path]
+        data["lines"] = [{**l, "path": flip(l["path"])} for l in lines]
+        data["cars"] = [{**c, "path": flip(c["path"])} for c in cars]
+        data["note"] = note
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=float)
     # Names come from public sources, so nothing in them may end the script early.
     text = text.replace("<", "\\u003c").replace("\u2028", " ").replace("\u2029", " ")
@@ -145,7 +154,12 @@ def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, pla
 
 
 def show(city, height: int = 600, **kw) -> None:
-    components.html(html(city, **kw), height=height)
+    page = html(city, **kw)
+    if hasattr(st, "iframe"):
+        st.iframe(page, height=height)
+    else:  # older Streamlit
+        import streamlit.components.v1 as components
+        components.html(page, height=height)
 
 
 HELP = ("Zoom in with the + button, or with ⌘ or Ctrl and scroll, to see streets, shops, schools and temples. Click any of them for its name and what we know about "

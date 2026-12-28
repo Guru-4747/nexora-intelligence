@@ -1,4 +1,6 @@
 """Scenario Lab: change one thing and compare it with today's values."""
+import re
+
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -18,6 +20,9 @@ kinds = list(config)
 def set_from(text: str) -> None:
     """Reads a typed scenario and moves the city, sliders and place to match. Runs before the page redraws."""
     state, t = st.session_state, typed.read(text)
+    if re.search(r"\b(clos\w*|shut|block\w*|detour)\b", text, re.I) and re.search(r"\b(road|rd|highway|street|flyover|orr|marg|salai)\b", text, re.I):
+        state["lab-said"] = (False, ["That sounds like a road closure. Open **Road closures** in the sidebar and type it there."])
+        return
     if t.kind is None:
         state["lab-said"] = (False, ["I couldn't find a scenario in that. Mention rain, heat, pollution or wind, "
                                      "for example \"100 mm rain in Bellandur for 6 hours\"."])

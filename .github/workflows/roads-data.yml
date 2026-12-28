@@ -1,9 +1,6 @@
 name: roads-data
 on:
   workflow_dispatch:
-  push:
-    branches: [roads]
-    paths: [scripts/download_roads.py]
 permissions:
   contents: write
 jobs:

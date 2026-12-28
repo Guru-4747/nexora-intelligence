@@ -29,6 +29,7 @@
   .pin b { width: 24px; height: 24px; border-radius: 12px; background: #b3261e; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px #0008;
            display: flex; align-items: center; justify-content: center; font-size: 12px }
   .pin span { background: #fff; border-radius: 4px; padding: 1px 5px; font-weight: 600; font-size: 12px; box-shadow: 0 1px 3px #0006; white-space: nowrap }
+  .car { width: 18px; height: 18px; border-radius: 9px; border: 3px solid #fff; box-shadow: 0 1px 5px #000a; z-index: 1 }
   .maplibregl-popup-content { font: 13px/1.45 "Source Sans Pro", system-ui, sans-serif; padding: 12px 26px 12px 14px }
   .maplibregl-popup-content strong { font-size: 15px }
   .maplibregl-popup-content p { margin: 2px 0 }
@@ -116,6 +117,15 @@ function start() {
       map.addSource("listed", { type: "geojson", data: { type: "FeatureCollection", features: D.listed.map(p => ({
         type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [p[1], p[0]] } })) } })
       map.addLayer({ id: "listed", type: "circle", source: "listed", paint: { "circle-radius": 5, "circle-color": "#f47230", "circle-stroke-color": "#191919", "circle-stroke-width": 1.5 } })
+    }
+    if (D.lines) {
+      for (const [i, l] of D.lines.entries()) {
+        map.addSource("line" + i, { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: l.path } } })
+        const look = { "line-join": "round", "line-cap": l.dash ? "butt" : "round" }
+        map.addLayer({ id: "case" + i, type: "line", source: "line" + i, layout: look, paint: { "line-color": "#fff", "line-width": l.width + 3 } }, label)
+        map.addLayer({ id: "line" + i, type: "line", source: "line" + i, layout: look,
+          paint: { "line-color": l.color, "line-width": l.width, ...(l.dash ? { "line-dasharray": [1.2, 0.8] } : {}) } }, label)
+      }
     }
     window.nexoraReady = true
   })
@@ -227,6 +237,30 @@ function start() {
   for (const [color, text] of D.legend || []) { const d = document.createElement("div"), i = document.createElement("i"); i.style.background = color; d.append(i, text); $("key").append(d) }
   if (!(D.legend || []).length) $("key").style.display = "none"
   draw()
+
+  // ---- cars on a route: a longer route takes a car longer, at the same scale
+  if (D.cars && D.cars.length) {
+    let drive = !calm, clock = 0, then = 0
+    const long = Math.max(...D.cars.map(c => c.seconds)), cars = D.cars.map(c => {
+      const way = [0], el = document.createElement("div")
+      for (let i = 1; i < c.path.length; i++) way.push(way[i - 1] + Math.hypot((c.path[i][0] - c.path[i - 1][0]) * Math.cos(c.path[0][1] * Math.PI / 180), c.path[i][1] - c.path[i - 1][1]))
+      el.className = "car"; el.style.background = c.color; el.title = c.name
+      return { c, way, m: new maplibregl.Marker({ element: el }).setLngLat(c.path[0]).addTo(map) } })
+    const place = () => { for (const { c, way, m } of cars) {
+      const f = Math.min(clock * long / c.seconds, 1) * way[way.length - 1]
+      let i = 1; while (i < way.length - 1 && way[i] < f) i++
+      const k = (f - way[i - 1]) / ((way[i] - way[i - 1]) || 1)
+      m.setLngLat([c.path[i - 1][0] + k * (c.path[i][0] - c.path[i - 1][0]), c.path[i - 1][1] + k * (c.path[i][1] - c.path[i - 1][1])]) } }
+    document.body.classList.add("playing"); $("play").style.display = "flex"
+    for (const id of ["t0", "t1", "hour"]) $(id).style.display = "none"
+    $("now").textContent = D.note; $("go").textContent = drive ? "Pause cars" : "Drive"
+    $("go").onclick = () => { drive = !drive; $("go").textContent = drive ? "Pause cars" : "Drive" }
+    const go = t => { requestAnimationFrame(go); const dt = Math.min((t - then) / 1000, 0.1); then = t
+      if (!drive || document.hidden) return
+      clock += dt / 9; if (clock > 1.15) clock = 0
+      place() }
+    place(); requestAnimationFrame(go)
+  }
 
   // ---- weather drawn over the map: rain, haze, wind or heat
   if (!T || calm) return
