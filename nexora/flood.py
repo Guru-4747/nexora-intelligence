@@ -15,7 +15,7 @@ from nexora.sources.openaq import distance_km
 REASONS = {
     "low": lambda r: f"about {r.below_m:.0f} m lower than the land around it" if r.below_m >= 1 else
     "lower than most areas compared with the land around it",
-    "above_drain": lambda r: f"on average only {r.above_drain_m:.0f} m above the nearest natural channel",
+    "above_drain": lambda r: f"on average {f'only {r.above_drain_m:.0f} m' if r.above_drain_m >= 1 else 'less than 1 m'} above the nearest natural channel",
     "near_drain": lambda r: f"on average {r.drain_m:.0f} m from a mapped drain, stream or river",
     "upstream": lambda r: f"{r.upstream_km2:.0f} km² of land drains through it"}
 

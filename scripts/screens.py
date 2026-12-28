@@ -156,6 +156,35 @@ with sync_playwright() as p:
         page.wait_for_timeout(2500)
         shot("roads-trip")
 
+    def ask():
+        page.goto(f"{URL}/ask")
+        box = page.get_by_placeholder("For example: will it rain")
+        box.wait_for(timeout=90_000)
+        page.wait_for_timeout(1500)
+        shot("ask-empty")
+        for text, wait in (("What if Bellandur gets 80 mm of rain?", "What I understood"), ("How is the air in Connaught Place?", "Connaught Place is"),
+                           ("What's the weather in Kolkata?", "I don't cover Kolkata")):
+            box.fill(text)
+            box.press("Enter")
+            page.get_by_text(wait).first.wait_for(timeout=90_000)
+            page.wait_for_timeout(2500)
+            shot("ask-" + text.split()[-1].strip("?").lower())
+        page.set_viewport_size({"width": 400, "height": 850})
+        page.wait_for_timeout(2000)
+        shot("ask-phone")
+        page.set_viewport_size({"width": 1360, "height": 1000})
+
+    def report():
+        page.goto(f"{URL}/report")
+        page.get_by_role("button", name="Make the report").click(timeout=90_000)
+        page.get_by_text("Ready.").wait_for(timeout=90_000)
+        shot("report")
+        with page.expect_download() as d:
+            page.get_by_role("button", name="Download the PDF").click()
+        d.value.save_as(str(OUT / "report.pdf"))
+
+    step("ask", ask)
+    step("report", report)
     step("suggestions", suggestions)
     step("roads", closure)
     step("lab", lab)

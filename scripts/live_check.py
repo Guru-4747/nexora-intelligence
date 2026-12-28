@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT))
 
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
-from nexora import http, live, maps, places  # noqa: E402
+from nexora import assistant, http, live, maps, places, report  # noqa: E402
 from nexora.config import load_cities  # noqa: E402
 from nexora.ml import predict  # noqa: E402
 
@@ -93,6 +93,13 @@ for city in load_cities():
               + f" {[w.value[:140] for w in at.warning]}")
         if at.exception or not at.metric:
             problems.append(f"roads page for {city.name}: {[e.value for e in at.exception]} {[w.value for w in at.warning]}")
+    for text in (f"How is the weather in {city.name}?", f"Will it rain in {city.name} tomorrow?", f"How is the air in {city.name}?",
+                 f"Is {PLACES[city.name]} likely to flood if it rains 80 mm?", f"{city.name} pollution up 40%"):
+        a = assistant.reply(text, city.id)
+        print(f"{'':10} ask: {text} -> {a.title} {' '.join(a.lines)[:160]}")
+        if a.held or "went wrong" in a.title or (a.refused and city.id != "salem"):
+            problems.append(f"ask, {text}: {a.title}")
+    print(f"{'':10} report: {len(report.build(city)):,} bytes")
 r = http.session.get(maps.STYLE, timeout=20)
 if not r.ok:
     problems.append(f"map style: HTTP {r.status_code}")

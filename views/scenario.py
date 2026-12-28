@@ -38,27 +38,18 @@ def set_from(text: str) -> None:
     town = cities[where]
     state["city"], state["lab-kind"] = town.name, t.kind
     state[f"lab-place-{where}"] = place
-    values = dict(t.values)
-    if t.total_mm is not None:
-        values |= {"percent": -100, "extra_mm": t.total_mm}
+    hottest = None
     if t.reach is not None:
         f, _ = live.forecast(town)
         f = f[(f["metric"] == "temperature")
-              & (f["observed_at"] <= pd.Timestamp.now("UTC") + pd.Timedelta(days=values["days"]))]
-        if f.empty:
-            state["lab-said"] = (False, ["There is no temperature forecast right now, so I can't work out how much hotter that is."])
-            return
-        values["degrees"] = t.reach - f["value"].max()
-        if values["degrees"] < 0:
-            t.notes.append(f"The forecast already reaches {f['value'].max():.0f} °C, so nothing was added.")
+              & (f["observed_at"] <= pd.Timestamp.now("UTC") + pd.Timedelta(days=t.values["days"]))]
+        hottest = f["value"].max() if len(f) else None
+    values = typed.settle(t, config[t.kind]["sliders"], hottest)
+    if values is None:
+        state["lab-said"] = (False, ["There is no temperature forecast right now, so I can't work out how much hotter that is."])
+        return
     said = [f"{config[t.kind]['title']} in {f'{place}, ' if place else ''}{town.name}"]
     for name, value in values.items():
-        s = config[t.kind]["sliders"][name]
-        if isinstance(s, dict):
-            new = typed.fit(value, s["min"], s["max"], s["step"])
-            if not s["min"] <= value <= s["max"] and not (name == "degrees" and value < 0):
-                t.notes.append(f"{value:g} is outside the slider, so this uses {new:g}.")
-            value = new
         state[f"{t.kind}-{name}"] = value
     v = {k: state[f"{t.kind}-{k}"] for k in values}
     said.append({"rain": lambda: (f"{v['extra_mm']} mm in {v['hours']} hours, in place of the forecast" if t.total_mm is not None

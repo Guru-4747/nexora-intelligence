@@ -160,6 +160,29 @@ def known_place(text: str, names) -> str:
     return max(hits, key=len, default="")
 
 
+def settle(t: Typed, sliders: dict, hottest: float | None = None) -> dict | None:
+    """Slider values for what was typed, with notes on anything changed. None when a temperature to reach was
+    typed but there is no forecast to compare it with (hottest)."""
+    values, out = dict(t.values), {}
+    if t.total_mm is not None:
+        values |= {"percent": -100, "extra_mm": t.total_mm}
+    if t.reach is not None:
+        if hottest is None:
+            return None
+        values["degrees"] = t.reach - hottest
+        if values["degrees"] < 0:
+            t.notes.append(f"The forecast already reaches {hottest:.0f} °C, so nothing was added.")
+    for name, value in values.items():
+        s = sliders[name]
+        if isinstance(s, dict):
+            new = fit(value, s["min"], s["max"], s["step"])
+            if not s["min"] <= value <= s["max"] and not (name == "degrees" and value < 0):
+                t.notes.append(f"{value:g} is outside the slider, so this uses {new:g}.")
+            value = new
+        out[name] = value
+    return out
+
+
 def fit(value: float, low: float, high: float, step: float) -> float:
     """The nearest slider position."""
     v = min(max(value, low), high)

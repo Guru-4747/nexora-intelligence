@@ -1,0 +1,70 @@
+# What the assistant may quote. Every passage is our own wording of a published document, never a copy.
+# say: the point. when: the moment it applies to. topic: flood, heat, air, cold, lightning, cyclone.
+# The advice in scenarios.yaml is searched too.
+checked: 2026-12-28
+documents:
+  imd_flood:
+    name: "Floods: dos and don'ts, on the India Meteorological Department's Raipur site"
+    url: https://mausam.imd.gov.in/raipur/docs/flood.pdf
+    topic: flood
+    passages:
+      - {when: Before, say: "Keep phones charged, pack an emergency kit, and put documents and valuables in waterproof bags."}
+      - {when: Before, say: "Store about a week of ready-to-eat food and drinking water, and learn the safe way to the nearest shelter."}
+      - {when: During, say: "Keep out of flood water, on foot or in a vehicle. Two feet of moving water can carry off a large car."}
+      - {when: During, say: "Keep away from drains, gutters, culverts, electric poles and fallen power lines."}
+      - {when: During, say: "Drink only boiled or chlorinated water, and keep food covered."}
+      - {when: During, say: "If you must leave, turn off power and gas, take your kit and papers, and go to higher ground."}
+      - {when: After, say: "Keep children out of flood water, and have wet electrical goods checked before you use them."}
+      - {when: After, say: "Don't drink tap water until the health department says it is safe. Watch for snakes and use mosquito nets."}
+  ndma:
+    name: "National Disaster Management Authority: disaster survival guide (Delhi DDMA copy)"
+    url: https://ddma.delhi.gov.in/sites/default/files/ddma/mom/earth.pdf
+    topic: flood
+    passages:
+      - {when: Before, page: 104, say: "Keep drains clear of litter, and stay home if heavy rain and a high tide come together."}
+      - {when: During, page: 104, say: "Turn off power and gas, move to higher ground, and don't use electrical equipment on a wet floor."}
+      - {topic: heat, when: During, page: 72, say: "Avoid the sun from noon to 3 pm, and never leave children or pets in a parked vehicle."}
+      - {topic: cold, when: Before, page: 20, say: "Keep warm layered clothes and emergency supplies ready for a cold wave."}
+      - {topic: cold, when: During, page: 20, say: "In a cold wave stay indoors, keep dry, and have warm drinks but not alcohol. Watch for frostbite and hypothermia."}
+      - {topic: lightning, when: Before, page: 80, say: "Go indoors if thunder follows a lightning flash within 30 seconds, and wait 30 minutes after the last thunder."}
+      - {topic: lightning, when: During, page: 81, say: "In a lightning storm, unplug equipment and keep away from windows and plumbing. Outside, get into a building or car, away from trees, open fields and water."}
+      - {topic: cyclone, when: Before, page: 24, say: "Before a cyclone, secure the roof, charge phones, store food and water for a week, and know your nearest shelter."}
+      - {topic: cyclone, when: During, page: 26, say: "In a cyclone, switch off mains power and gas and keep away from windows. A sudden calm may be the eye, so don't go out."}
+      - {topic: cyclone, when: After, page: 27, say: "After a cyclone, stay in until officials say it is clear, and watch for broken poles and wires."}
+  heatwave:
+    name: "Government of India press note: what counts as a heatwave (2021)"
+    url: https://static.pib.gov.in/WriteReadData/userfiles/PIB%20Delhi/27-04-2021Graphics%20Heat%20Wave.pdf
+    topic: heat
+    passages:
+      - {when: What it means, say: "A heatwave is considered once a station reaches 40 °C on the plains, 37 °C on the coast or 30 °C in the hills, and is well above normal for the date. On the plains, 45 °C counts by itself, and 47 °C is severe."}
+  grap:
+    name: "Commission for Air Quality Management: Delhi's pollution plan, GRAP (29 September 2026)"
+    url: https://caqm.nic.in/FileUploadDomain/WebsiteDocument/GRAP/GRAP%20Schedule/01fcdebf-83e1-4cfe-bc0c-d0b1470a4d4e.pdf
+    topic: air
+    cities: [delhi]
+    passages:
+      - {when: What it means, say: "GRAP has four stages, set by Delhi's official AQI or its forecast: Stage 1 from 201, Stage 2 from 301, Stage 3 from 401 and Stage 4 above 450. Each adds to the ones before."}
+      - {when: Stage 1, say: "Keep your vehicle tuned with a valid PUC certificate, switch off at red lights, and don't burn waste or firecrackers."}
+      - {when: Stage 2, say: "Use public transport, avoid dusty building work, and work from home if your job allows."}
+      - {when: Stage 3, say: "Walk or cycle for short trips, combine journeys, and don't burn coal or wood for heat. Some older petrol and diesel cars are restricted, and young children's schools go hybrid."}
+      - {when: Stage 4, say: "Limit time outside. Children, pregnant women, older people and anyone with lung or heart disease should stay in as much as possible, and wear a mask if they must go out."}
+helplines:
+  all:
+    - {name: "All emergencies in India", number: "112"}
+  bengaluru:
+    - {name: "Greater Bengaluru Authority, rain and civic help", number: "1533", source: "Greater Bengaluru Authority post, 17 September 2026", url: "https://x.com/GBA_office/status/2100516022151451047"}
+  chennai:
+    - {name: "Greater Chennai Corporation, monsoon and civic help", number: "1913", source: "Deccan Chronicle report on the 2026 monsoon plan", url: "https://www.deccanchronicle.com/southern-states/tamil-nadu/chennai-corporations-multi-pronged-approach-to-monsoon-preparedness-1990108"}
+    - {name: "Tamil Nadu state emergency", number: "1070", source: "Tamil Nadu disaster directory 2023", url: "https://www.Tnsdma.Tn.Gov.In/app/webroot/img/2022/DisasterTelephoneBook_2023.pdf"}
+  salem:
+    - {name: "Salem district emergency", number: "1077", source: "Tamil Nadu disaster directory 2023", url: "https://www.Tnsdma.Tn.Gov.In/app/webroot/img/2022/DisasterTelephoneBook_2023.pdf"}
+    - {name: "Tamil Nadu state emergency", number: "1070", source: "Tamil Nadu disaster directory 2023", url: "https://www.Tnsdma.Tn.Gov.In/app/webroot/img/2022/DisasterTelephoneBook_2023.pdf"}
+  mumbai:
+    - {name: "BMC disaster control room", number: "1916", source: "BMC Disaster Management Department", url: "https://www.mcgm.gov.in/irj/go/km/docs/documents/MCGM%20Department%20List/Disaster%20Management%20Department/RTI%20Manuals/Disaster_Management_Department_RTI_E02.pdf"}
+    - {name: "BMC disaster control room, if 1916 is down", number: "022-22694725", source: "Citizen Matters monsoon checklist", url: "https://citizenmatters.in/mumbai-monsoon-preparedness-bmc/"}
+  delhi:
+    - {name: "Delhi waterlogging helpline", number: "1800-11-0093", source: "Delhi Irrigation and Flood Control Department", url: "https://ifc.delhi.gov.in/ifc/flood-control-rooms"}
+    - {name: "Delhi disaster management", number: "1077", source: "Delhi Irrigation and Flood Control Department", url: "https://ifc.delhi.gov.in/ifc/flood-control-rooms"}
+    - {name: "Municipal Corporation of Delhi", number: "155305", source: "Delhi Irrigation and Flood Control Department", url: "https://ifc.delhi.gov.in/ifc/flood-control-rooms"}
+  hyderabad:
+    - {name: "Greater Hyderabad Municipal Corporation", number: "040-21111111", source: "HyderabadMirror civic guide, 2026", url: "https://hyderabadmirror.com/file-civic-complaint-guide/"}
