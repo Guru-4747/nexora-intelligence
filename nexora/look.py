@@ -35,7 +35,7 @@ def css() -> str:
 .stApp{background:radial-gradient(1100px 600px at 75% -10%,#0b2a66 0%,transparent 60%),radial-gradient(900px 500px at 10% 110%,#0a2355 0%,transparent 60%),#030b1e}
 [data-testid=stHeader]{background:transparent}
 [data-testid=stMainBlockContainer]{padding:1.1rem 1.6rem 2rem;max-width:1680px}
-h1{font-size:1.65rem!important;padding:.1rem 0 .1rem!important}
+h1{font-size:1.65rem!important;padding:.1rem 0 .55rem!important}
 h2{font-size:1.3rem!important}
 h3{font-size:1.08rem!important;padding:.35rem 0 .2rem!important}
 [data-testid=stCaptionContainer]{opacity:1!important}
@@ -67,6 +67,7 @@ h3{font-size:1.08rem!important;padding:.35rem 0 .2rem!important}
 [class*="st-key-tile-"] [data-testid=stMetricIcon]{color:var(--tone);font-size:1.5rem;filter:drop-shadow(0 0 6px var(--tone))}
 [class*="st-key-tile-"] [data-testid=stElementContainer]:has(.nx-spark){position:absolute;right:.9rem;top:.8rem;width:42%;z-index:0;pointer-events:none}
 .nx-spark{display:block;width:100%;height:3.4rem;overflow:visible;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--tone) 70%,transparent))}
+.nx-ico{width:1.05rem;height:1.05rem}
 [class*="st-key-panel-"]{padding:1rem 1.1rem 1.1rem!important;border-radius:1rem!important;border:1px solid var(--line)!important;background:linear-gradient(180deg,#0a1a3b,#06112a)!important;box-shadow:0 0 0 1px #2f7bff1f,0 10px 30px #00000059}
 .nx-head{display:flex;align-items:center;gap:.6rem;margin:0;color:#fff;font-weight:600;font-size:1.06rem}
 .nx-head small{margin-left:auto;color:var(--soft);font-weight:400;font-size:.82rem}
@@ -79,7 +80,6 @@ h3{font-size:1.08rem!important;padding:.35rem 0 .2rem!important}
 .nx-pills{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
 .nx-pill{display:inline-flex;align-items:center;gap:.5rem;padding:.42rem .95rem;border-radius:2rem;border:1px solid #234a8c;background:#071633;color:#eaf2ff;font-size:.95rem;white-space:nowrap}
 .nx-pill i{width:.62rem;height:.62rem;border-radius:50%;background:var(--c,#34d399);box-shadow:0 0 10px var(--c,#34d399)}
-.nx-pill svg{width:1.05rem;height:1.05rem;stroke:#8fb7ff;fill:none;stroke-width:1.8}
 .st-key-topbar [role=group],.st-key-topbar button{border-radius:2rem;background:#071633;border-color:#234a8c}
 .st-key-topbar [role=group]{padding-left:.5rem}
 .st-key-topbar [role=group] button{background:none}
@@ -90,7 +90,10 @@ button[kind=secondary]{background:#0a1c40;border-color:#234a8c}
 button[kind=secondary]:hover{border-color:#5aa2ff;color:#fff}
 [data-testid=stChatMessage]{background:#0a1a3b;border:1px solid var(--line);border-radius:1rem;padding:1rem}
 [data-testid=stAlert]{border-radius:.9rem}
-:focus-visible{outline:2px solid #7ff0ff!important;outline-offset:2px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #7ff0ff!important;outline-offset:2px}
+h5 small,h5 small *{color:var(--soft)!important;font-weight:400!important}
+[data-testid=stColumn]:has(>div>.st-key-ask-side),[data-testid=stColumn]:has(.st-key-ask-side)>div{align-self:stretch;height:100%}
+.st-key-ask-side{position:sticky;top:1rem}
 
 /* small pieces of our own */
 .nx-list{display:grid;gap:.65rem}
@@ -132,7 +135,7 @@ def tile(column, title: str, value: str, tone: str = "blue", icon: str = "", art
     with column.container(border=True, height="stretch", key=f"tile-{tone}-{art or 'none'}--{slug(title)}{'-' + key if key else ''}") as box:
         st.metric(title, value, icon=f":material/{icon}:" if icon else None, )
         if chart is not None:
-            spark(chart)
+            spark(chart, TONES[tone])
         if tags:
             st.markdown(tags)
         if note:
@@ -140,7 +143,12 @@ def tile(column, title: str, value: str, tone: str = "blue", icon: str = "", art
     return box
 
 
-def spark(values) -> None:
+def _img(svg: str, kind: str) -> str:
+    """A drawing as an image. Streamlit removes drawings written straight into the page."""
+    return f'<img class="{kind}" alt="" src="data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}">'
+
+
+def spark(values, color: str) -> None:
     """A small line of recent values, with a dot on the newest. It shows the shape only; the number is on the card."""
     v = [float(x) for x in values if pd.notna(x)]
     if len(v) < 3:
@@ -148,9 +156,9 @@ def spark(values) -> None:
     low, high = min(v), max(v)
     at = [(i * 100 / (len(v) - 1), 34 - (28 * (x - low) / (high - low) if high > low else 8)) for i, x in enumerate(v)]
     line = " ".join(f"{x:.1f},{y:.1f}" for x, y in at)
-    st.html(f'<svg class="nx-spark" viewBox="0 0 104 40" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,40 {line} 100,40" fill="var(--tone)" opacity=".16"/>'
-            f'<polyline points="{line}" fill="none" stroke="var(--tone)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
-            f'<ellipse cx="{at[-1][0]:.1f}" cy="{at[-1][1]:.1f}" rx="1.9" ry="2.6" fill="#fff"/></svg>')
+    st.html(_img(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 40" preserveAspectRatio="none"><polygon points="0,40 {line} 100,40" fill="{color}" opacity=".18"/>'
+                 f'<polyline points="{line}" fill="none" stroke="{color}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
+                 f'<ellipse cx="{at[-1][0]:.1f}" cy="{at[-1][1]:.1f}" rx="1.7" ry="2.8" fill="#fff"/></svg>', "nx-spark"))
 
 
 def panel(title: str, icon: str = "", side: str = "", key: str = "", where=st):
@@ -193,8 +201,9 @@ def sidebar() -> None:
 
 # The bar at the top -----------------------------------------------------------------------------------------------
 
-CLOCK = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
-CALENDAR = '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>'
+_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#8fb7ff" stroke-width="1.8">'
+CLOCK = _img(_SVG + '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', "nx-ico")
+CALENDAR = _img(_SVG + '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>', "nx-ico")
 
 
 def notices(city: City) -> list[tuple[str, str]]:

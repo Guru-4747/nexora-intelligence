@@ -55,7 +55,7 @@ with look.panel("The cities on the map", "public", "Temperature at each airport"
     maps.india([maps.point(r["city"].latitude, r["city"].longitude, r["city"].name, "City", [
         f"Temperature: {r['temp']:.0f} °C" if r["temp"] is not None else "No airport report", f"AQI, 24 hours: {r['aqi']}" if r["aqi"] else "No AQI",
         f"Rain, next 24 hours: {r['rain']:.1f} mm" if r["rain"] is not None else "No rain forecast"],
-        {"text": f"{r['temp']:.0f}°" if r["temp"] is not None else "–", "color": state(r)[1], "ink": "#06112a"}, tag=r["city"].name) for r in rows], height=500)
+        {"text": f"{r['temp']:.0f}°" if r["temp"] is not None else "–", "color": state(r)[1], "ink": "#06112a"}, tag=r["city"].name, anchor={"bengaluru": "right", "chennai": "left", "salem": "top"}.get(r["city"].id, "center")) for r in rows], height=500)
     st.caption("Borders are left out on purpose. Click a city for its values.")
 with look.panel("City by city", "domain", where=right):
     cards = []
@@ -71,10 +71,11 @@ with look.panel("City by city", "domain", where=right):
 
 names = [r["city"].name for r in rows]
 with look.panel("Side by side", "bar_chart"):
-    for column, (title, key, unit, color) in zip(st.columns(3), (("AQI, last 24 hours", "aqi", "", "model"), ("Temperature now, °C", "temp", "°C", "forecast"),
-                                                                ("Rain in the next 24 hours, mm", "rain", "mm", "measured"))):
+    for column, (title, key, unit, color) in zip(st.columns(3), (("AQI, last 24 hours", "aqi", "", [maps.AQI_COLORS[aqi.category(r["aqi"])] if r["aqi"] else "#142a55" for r in rows]),
+                                                                ("Temperature now, °C", "temp", "°C", charts.DARK["forecast"]),
+                                                                ("Rain in the next 24 hours, mm", "rain", "mm", charts.DARK["measured"]))):
         column.markdown(f"**{title}**")
-        column.plotly_chart(charts.by_city(names, [r[key] for r in rows], unit, color), width="stretch", key=f"cities-{key}")
+        column.plotly_chart(charts.by_city(names, [r[key] for r in rows], unit, color, 1 if key == "rain" else 0), width="stretch", key=f"cities-{key}")
 with st.expander("The same as a table"):
     st.dataframe(pd.DataFrame([{
         "City": r["city"].name, "Temperature (°C)": r["temp"], "Humidity (%)": r["humidity"], "Wind (km/h)": r["wind"], "Weather status": badge("metar", r["seen"]),

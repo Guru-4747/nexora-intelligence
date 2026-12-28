@@ -42,9 +42,9 @@ if len(df):
     n = health.counts(grid)
     with look.panel("Hours saved by each source", "grid_on", "Green: saved. Orange with a cross: nothing saved. Dark: not collecting yet"):
         st.plotly_chart(charts.saved_hours(grid, health.SOURCES, city, ui.is_dark()), width="stretch", key="health-hours")
-    for r in n.itertuples():
-        missed = "" if not r.missed else " Missed: " + ", ".join(ui.clock(t + pd.Timedelta(minutes=17), city) for t in r.missed[:6]) + (" and more" if len(r.missed) > 6 else "") + "."
-        st.markdown(f"- **{health.SOURCES[r.source]}:** saved in {r.saved} of {r.expected} hours.{missed}" if r.expected else f"- **{health.SOURCES[r.source]}:** nothing saved in this time.")
+        look.rows([{"name": health.SOURCES[r.source], "value": f"{r.saved} of {r.expected} hours" if r.expected else "Nothing saved",
+                    "note": ("Missed: " + ", ".join(ui.clock(t + pd.Timedelta(minutes=17), city) for t in r.missed[:6]) + (" and more" if len(r.missed) > 6 else "")) if r.missed else ""}
+                   for r in n.itertuples()])
     st.caption("A missed hour means nothing new was saved from that source, because it was down, slow or had nothing new. Airport reports and hourly averages "
                "are fetched again for past hours, so later runs usually fill those gaps. Open-Meteo and OpenAQ's latest readings can't be filled in later.")
 

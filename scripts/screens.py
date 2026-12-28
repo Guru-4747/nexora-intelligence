@@ -137,7 +137,7 @@ with sync_playwright() as p:
         page.keyboard.press("Enter")
         page.wait_for_timeout(9000)
         shot("route-picked")
-        page.get_by_text("Bellandur to Whitefield").wait_for(timeout=5000)
+        page.get_by_text("Bellandur to Whitefield").first.wait_for(timeout=5000)
         _, f = map_frame(page)
         f.click("#find input")
         f.type("#find input", "phoe", delay=80)

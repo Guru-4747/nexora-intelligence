@@ -123,7 +123,7 @@ else:
             with st.chat_message("assistant", avatar=":material/auto_awesome:"):
                 show(a, state["ask-count"] - len(state["ask-log"]) + i, i == len(state["ask-log"]) - 1)
         st.button("Clear", on_click=lambda: state.update({"ask-log": []}), icon=":material/delete:")
-    with side:
+    with side, st.container(key="ask-side"):
         newest = state["ask-log"][-1]
         if newest.question.kind not in ("other_city", "greeting", "unknown"):
             evidence(newest)

@@ -105,15 +105,16 @@ def pm_look(value: float) -> dict:
     return {"text": str(round(value)), "color": color, "ink": ink}
 
 
-def point(lat: float, lon: float, name: str, kind: str, lines: list[str], look: dict, before: dict | None = None, tag: str = "") -> dict:
-    return {"tag": tag, "lat": float(lat), "lon": float(lon), "name": name, "kind": kind, "lines": lines, **look, "before": before}
+def point(lat: float, lon: float, name: str, kind: str, lines: list[str], look: dict, before: dict | None = None, tag: str = "", anchor: str = "center") -> dict:
+    return {"tag": tag, "anchor": anchor, "lat": float(lat), "lon": float(lon), "name": name, "kind": kind, "lines": lines, **look, "before": before}
 
 
 def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, play=None, legend=(),
-         reach=False, lines=(), cars=(), note="", ends=(), split=False, key="map") -> str:
+         reach=False, lines=(), cars=(), note="", ends=(), split=False, whole=False, key="map") -> str:
     """shown: a score per flood area to colour the map with. pins: areas to number. play: values by the hour.
     reach: with a place, also show the nearest station. lines: routes to draw. cars: dots that drive along them.
-    ends: places to mark A and B. split: with play, today and the scenario side by side."""
+    ends: places to mark A and B. split: with play, today and the scenario side by side.
+    whole: start with the whole city in view."""
     rings = _areas(city.id)
     lats, lons = [y for a in rings for _, y in a["c"]], [x for a in rings for x, _ in a["c"]]
     box = [min(lons), min(lats), max(lons), max(lats)]
@@ -141,7 +142,7 @@ def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, pla
     elif lines:
         y, x = [p[0] for l in lines for p in l["path"]], [p[1] for l in lines for p in l["path"]]
         data["bounds"] = [[min(x), min(y)], [max(x), max(y)]]
-    elif shown is not None:
+    elif shown is not None or whole:
         data["bounds"] = [box[:2], box[2:]]
     elif points:
         y, x = [p["lat"] for p in points], [p["lon"] for p in points]

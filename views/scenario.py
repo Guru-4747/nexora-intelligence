@@ -79,9 +79,11 @@ if said := st.session_state.get("lab-said"):
     (st.success if ok else st.warning)(("**Understood.** " if ok else "") + " ".join(lines))
 
 st.session_state.setdefault("lab-kind", kinds[0])
-kind = st.radio("Scenario", kinds, horizontal=True, format_func=lambda k: config[k]["title"], key="lab-kind")
+side, main = st.columns([1, 3.1])
+controls = look.panel("Scenario controls", "tune", where=side)
+kind = controls.radio("Scenario", kinds, format_func=lambda k: config[k]["title"], key="lab-kind")
 this, sliders = config[kind], config[kind]["sliders"]
-st.caption(f"How it is worked out: {this['readiness'][0].lower() + this['readiness'][1:]}. Details are at the bottom.")
+controls.caption(f"How it is worked out: {this['readiness'][0].lower() + this['readiness'][1:]}. Details are at the bottom.")
 
 
 def slide(box, name: str, label: str, form: str):
@@ -110,7 +112,7 @@ def pair(title: str, before: str, after: str, notes=("", ""), tag: str = REAL) -
 
 def pick_place():
     """An optional spot, so the result can be read for one neighbourhood."""
-    text = ui.suggest(st, f"See it for one place in {city.name} (optional)", places.known(city.id), f"lab-place-{city.id}", EXAMPLES[city.id])
+    text = ui.suggest(controls, f"See it for one place in {city.name} (optional)", places.known(city.id), f"lab-place-{city.id}", EXAMPLES[city.id])
     if not text.strip():
         return None
     with st.spinner("Searching"):
@@ -119,12 +121,12 @@ def pick_place():
         st.warning("The place search did not answer. Try again in two minutes." if failed else
                    f"Nothing called \"{text}\" was found near {city.name}.")
         return None
-    st.caption(f"{found[0].detail}. The search goes to OpenStreetMap's Nominatim or Komoot's Photon.")
+    controls.caption(f"{found[0].detail}. The search goes to OpenStreetMap's Nominatim or Komoot's Photon.")
     return found[0]
 
 
 def rain() -> None:
-    a, b, c = st.columns(3)
+    a = b = c = controls
     percent = slide(a, "percent", "Change the forecast rain by", "%d%%")
     extra = slide(b, "extra_mm", "Extra rain", "%d mm")
     hours = choose(c, "hours", "Over the next", 24, lambda h: f"{h} hours")
@@ -194,7 +196,7 @@ def rain() -> None:
 
 
 def heat() -> None:
-    a, b = st.columns(2)
+    a = b = controls
     degrees = slide(a, "degrees", "Hotter by", "%.1f °C")
     days = choose(b, "days", "For the next", 1, lambda d: f"{d} day{'s' if d > 1 else ''}")
     place = pick_place()
@@ -237,7 +239,7 @@ def heat() -> None:
 
 
 def pollution() -> None:
-    percent = slide(st, "percent", "Change PM2.5 by", "%d%%")
+    percent = slide(controls, "percent", "Change PM2.5 by", "%d%%")
     place = pick_place()
     saved, down = live.history("current", 5)
     if down:
@@ -276,7 +278,7 @@ def pollution() -> None:
 
 
 def wind() -> None:
-    a, b = st.columns(2)
+    a = b = controls
     percent = slide(a, "wind_percent", "Change the wind by", "%d%%")
     mm = slide(b, "rain_mm", "Extra rain, spread over each 24 hours", "%d mm")
     meta = predict_air.info(city.id)
@@ -328,14 +330,14 @@ def wind() -> None:
                "weather. That does not prove how much the weather itself would change the air.")
 
 
-{"rain": rain, "heat": heat, "pollution": pollution, "wind": wind}[kind]()
+with main:
+    {"rain": rain, "heat": heat, "pollution": pollution, "wind": wind}[kind]()
 
-st.subheader("What people can do")
-st.caption("From published official advice, in our own words. We don't claim how much any step lowers the risk.")
-for column, (when, steps) in zip(st.columns(len(this["advice"])), this["advice"].items()):
-    with column:
+with look.panel("What people can do", "volunteer_activism", where=side):
+    for when, steps in this["advice"].items():
         st.markdown(f"**{when}**\n" + "\n".join(f"- {s}" for s in steps))
-st.markdown("In an emergency in India, call **112**.")
+    st.caption("From published official advice, in our own words. We don't claim how much any step lowers the risk.")
+    st.markdown("In an emergency in India, call **112**.")
 with st.expander("Method, data and sources"):
     st.markdown("\n".join([f"- **Formula:** {this['formula']}", f"- **Needs:** {', '.join(this['needs'])}.",
                            *(f"- [{s['name']}]({s['url']})" for s in this["sources"])]))

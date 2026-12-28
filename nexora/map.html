@@ -25,13 +25,13 @@
   #view { top: 10px; right: 54px; display: flex; padding: 3px; border-radius: 20px }
   #view button { border: 0; background: none; color: #c9dcfb; font: inherit; padding: 5px 13px; border-radius: 16px; cursor: pointer }
   #view button[aria-pressed=true] { background: linear-gradient(90deg, #1f8bff, #2f63ff); color: #fff; font-weight: 600 }
-  #play { left: 10px; right: 10px; bottom: 30px; padding: 8px 12px; display: none; gap: 6px 12px; align-items: center; flex-wrap: wrap }
+  #play { left: 10px; right: 10px; bottom: 36px; padding: 8px 12px; display: none; gap: 6px 12px; align-items: center; flex-wrap: wrap }
   #play button { font: inherit; border: 1px solid #234a8c; background: #0a1c40; color: #eaf2ff; border-radius: 16px; padding: 4px 13px; cursor: pointer }
   #play button[aria-pressed=true], #go { background: linear-gradient(90deg, #1f8bff, #7a4dff) !important; border-color: #6fb0ff !important; color: #fff }
   #play input { flex: 1; min-width: 90px; accent-color: #22d3ee }
   #now { font-weight: 600; min-width: 210px }
   #key { right: 10px; bottom: 30px; padding: 8px 12px; font-size: 12px; max-width: 200px }
-  body.playing #key { bottom: 88px }
+  body.playing #key { bottom: 94px }
   #key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; box-shadow: 0 0 6px #fff4 }
   #key div { white-space: nowrap }
   .dot { min-width: 32px; height: 32px; padding: 0 6px; border-radius: 16px; border: 2px solid #fff; box-shadow: 0 0 14px 3px var(--glow, #0008);
@@ -113,10 +113,11 @@ function dark(style) {
       p["line-color"] = src === "waterway" ? "#1459a8" : src === "boundary" ? "#5f86cf" : !road ? "#2a4580" : /casing/.test(id) ? "#081226"
         : /rail/.test(id) ? "#53699b" : /motorway/.test(id) ? "#ffc27a" : /trunk|primary/.test(id) ? "#c9d8f7" : /secondary|tertiary/.test(id) ? "#8fa8dc" : "#5b76ae"
       if (D.noBorders && src === "boundary") (l.layout = l.layout || {}).visibility = "none"
+      if (road && !/motorway|trunk|primary/.test(id)) p["line-opacity"] = ["interpolate", ["linear"], ["zoom"], 10, 0.35, 14, 0.9]
       if (road) lines.push(id)
     } else if (l.type === "symbol") {
       p["text-color"] = /water/.test(src) ? "#8cc4ff" : src === "poi" ? "#bcd2fb" : "#f1f6ff"; p["text-halo-color"] = "#06112a"; p["text-halo-width"] = 1.4; p["text-halo-blur"] = 0
-      if (D.noBorders && src === "place" && /country|state/.test(id)) (l.layout = l.layout || {}).visibility = "none"
+      if (D.noBorders && src !== "water_name") (l.layout = l.layout || {}).visibility = "none"
     }
   }
   style.sources.sat = { type: "raster", tiles: [SAT], tileSize: 256, maxzoom: 14, attribution: '<a href="https://s2maps.eu" target="_blank">Sentinel-2 cloudless</a> by EOX (modified Copernicus Sentinel data 2016 &amp; 2017)' }
@@ -219,6 +220,8 @@ function start(STYLE) {
       }
     }
     window.nexoraReady = true
+    // The credits open first, then fold into the "i" button, which opens them again.
+    setTimeout(() => { const a = document.querySelector(".maplibregl-ctrl-attrib"); if (a) { a.classList.remove("maplibregl-compact-show"); a.removeAttribute("open") } }, 5000)
   })
   map.on("click", e => {
     const at = e.lngLat.toArray(), lines = areaLines(areaAt(at)), near = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]]
@@ -241,7 +244,7 @@ function start(STYLE) {
   }
   const dots = (D.points || []).map(p => {
     const el = document.createElement("div"); el.className = "dot"
-    marker(el, [p.lon, p.lat], p.name, p.kind, () => p.lines)
+    marker(el, [p.lon, p.lat], p.name, p.kind, () => p.lines, p.anchor)
     return [el, p] })
   const drawDots = () => { for (const [el, p] of dots) { const v = mode || !p.before ? p : p.before; el.textContent = v.text; el.style.background = v.color; el.style.color = v.ink; el.style.setProperty("--glow", v.color + "aa"); if (p.tag) { const t = document.createElement("em"); t.textContent = p.tag; el.append(t) } } }
   if (base) for (const p of D.points || []) { const v = p.before || p, el = document.createElement("div"); el.className = "dot"
@@ -328,7 +331,7 @@ function start(STYLE) {
       const v = T && T.water ? ["*", ["get", "s"], m === base ? level(T.today) : factor()] : ["get", "v"]
       m.setPaintProperty("areas", "fill-color", ["interpolate", ["linear"], v, 0, D.ramp[0], 20, D.ramp[1], 40, D.ramp[2], 60, D.ramp[3], 80, D.ramp[4], 100, D.ramp[5]])
       // Fainter close up, so streets and shops stay readable.
-      const o = k => ["interpolate", ["linear"], v, 0, 0.12 * k, 40, 0.38 * k, 100, 0.66 * k]
+      const o = k => ["interpolate", ["linear"], v, 0, 0.2 * k, 40, 0.42 * k, 100, 0.68 * k]
       m.setPaintProperty("areas", "fill-opacity", ["interpolate", ["linear"], ["zoom"], 11, o(1), 15, o(0.45)])
     }
   }

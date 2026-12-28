@@ -35,7 +35,7 @@ if full:
     steps = [{"total": 0, "power": min(rain.get(h, 0) / 15, 1) ** 0.5 if wet else min(wind.get(h, 0) / 40, 1),
               "text": f"{ui.clock(h, city)}: {t[h]:.0f} °C, wind {wind.get(h, 0):.0f} km/h, rain {rain.get(h, 0):.1f} mm"} for h in t.index]
     with look.panel(f"{city.name}, hour by hour", "map", "Forecast, one value for the whole city", where=wide):
-        maps.show(city, points=ui.airport_point(df, city), height=520, key="weather", legend=[("#f47230", "Airport weather")],
+        maps.show(city, points=ui.airport_point(df, city), height=520, key="weather", whole=True, legend=[("#f47230", "Airport weather")],
                   play={"kind": "rain" if wet else "wind", "single": True, "dx": 0.9, "dy": 0.3, "full": 1, "today": steps, "scenario": steps})
         st.caption(("The rain gets heavier with the forecast. " if wet else "The streaks get faster with the forecast wind. They don't show its direction. ")
                    + "This is a forecast, not radar: no free live rain radar covers these cities. " + maps.HELP)

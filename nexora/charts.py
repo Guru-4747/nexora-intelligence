@@ -126,7 +126,7 @@ def saved_hours(grid: pd.DataFrame, names: dict, city, dark: bool) -> go.Figure:
     if miss:
         fig.add_scatter(x=[m[0] for m in miss], y=[m[1] for m in miss], mode="markers", hoverinfo="skip", showlegend=False,
                         marker=dict(symbol="x-thin", size=8, line=dict(width=2, color="#ffffff")))
-    fig.update_layout(height=210, margin=dict(l=0, r=0, t=8, b=0), plot_bgcolor="rgba(0,0,0,0)")
+    fig.update_layout(height=210, margin=dict(l=0, r=0, t=8, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", font=dict(color="#cfe0ff"))
     fig.update_xaxes(showgrid=False, tickformat="%d %b, %H:%M", dtick=6 * 3_600_000)
     fig.update_yaxes(autorange="reversed", showgrid=False)
     return fig
@@ -134,18 +134,18 @@ def saved_hours(grid: pd.DataFrame, names: dict, city, dark: bool) -> go.Figure:
 
 def gauge(share: float) -> go.Figure:
     """A half ring for a chance between 0 and 1."""
-    fig = go.Figure(go.Indicator(mode="gauge+number", value=share * 100, number=dict(suffix="%", font=dict(size=38, color="#ffffff")), gauge=dict(
+    fig = go.Figure(go.Indicator(mode="gauge+number", value=share * 100, number=dict(suffix="%", valueformat=".0f", font=dict(size=38, color="#ffffff")), gauge=dict(
         axis=dict(range=[0, 100], tickvals=[0, 50, 100], tickfont=dict(color="#9db7e2")), bar=dict(color="#22d3ee", thickness=0.9), bgcolor="#142a55", borderwidth=0)))
-    fig.update_layout(height=170, margin=dict(l=24, r=24, t=18, b=6), paper_bgcolor="rgba(0,0,0,0)")
+    fig.update_layout(height=170, margin=dict(l=30, r=36, t=22, b=6), paper_bgcolor="rgba(0,0,0,0)")
     return fig
 
 
-def by_city(names: list[str], values: list, unit: str, color: str = "measured") -> go.Figure:
+def by_city(names: list[str], values: list, unit: str, color, places: int = 0) -> go.Figure:
     """One bar a city, with its value written on it."""
-    fig = go.Figure(go.Bar(x=names, y=values, marker_color=DARK[color], text=[f"{v:.0f}" if v is not None and v == v else "No data" for v in values],
+    fig = go.Figure(go.Bar(x=names, y=values, marker_color=color, text=[f"{v:.{places}f}" if v is not None and v == v else "No data" for v in values],
                            textposition="outside", cliponaxis=False, hovertemplate="%{x}: %{y:.1f} " + unit + "<extra></extra>"))
     _layout(fig, "", 250)
     top = max([v for v in values if v is not None and v == v] or [1])
-    fig.update_yaxes(range=[0, max(top * 1.18, 1)], showticklabels=False)
+    fig.update_yaxes(range=[0, max(top * 1.18, 1)], showticklabels=False, showgrid=False)
     fig.update_xaxes(tickformat=None, dtick=None, tickangle=0)
     return fig
