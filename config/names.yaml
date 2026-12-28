@@ -1,0 +1,20 @@
+# Suggested first when someone starts typing. "Everyday name: name in the place list",
+# or [latitude, longitude] where OpenStreetMap has no place point for it.
+bengaluru: {Bellandur: Bellanduru, Majestic: "Nadaprabhu Kempegowda Station, Majestic", Koramangala: Koramangala, Indiranagar: Indiranagar,
+  Whitefield: Whitefield, HSR Layout: HSR Layout, BTM Layout: BTM Layout, Marathahalli: Marathahalli, Electronic City: Electronic City,
+  Jayanagar: Jayanagar, JP Nagar: JP Nagar, Hebbal: Hebbal, Yelahanka: Yelahanka, Malleshwaram: Malleswaram, Rajajinagar: Rajajinagar,
+  KR Puram: KR Puram, Banashankari: Banashankari, Silk Board: Central Silk Board (station), Yeshwanthpur: Yeshwantpur (station), Sarjapur: Sarjapura}
+chennai: {T Nagar: [13.0418, 80.2341], Velachery: Velachery, Anna Nagar: Anna Nagar, Adyar: Adyar, Guindy: Guindy, Mylapore: Mylapore,
+  Nungambakkam: Nungambakkam, Egmore: Egmore, Chennai Central: Chennai Central (station), Porur: Porur, Perungudi: Perungudi,
+  Sholinganallur: Sholinganallur, Triplicane: Triplicane, Thousand Lights: Thousand Lights, Tambaram: East Tambaram, Chromepet: Chromepet}
+salem: {Fairlands: Fairlands, Hasthampatti: Hasthampatti, Suramangalam: Suramangalam, Ammapet: Ammapet, Gugai: Gugai,
+  Swarnapuri: Swarnapuri, Kondalampatti: Kondalampatti, Salem Junction: Salem Junction (station), Salem Town: Salem Town (station)}
+mumbai: {Bandra: Bandra West, Andheri: Andheri (station), Andheri East: Andheri East, Worli: Worli, Dadar: Dadar West, Kurla: Kurla (station), Powai: Powai,
+  Borivali: Borivali (station), Ghatkopar: Ghatkopar, Colaba: Colaba, Juhu: Juhu, Malad: Malad West, BKC: Bandra Kurla Complex,
+  CSMT: Mumbai CSMT (station)}
+delhi: {Connaught Place: Connaught Place, Karol Bagh: Karol Bagh, Hauz Khas: Hauz Khas, Saket: Saket, Dwarka: Dwarka, Rohini: Rohini,
+  Lajpat Nagar: Lajpat Nagar, Janakpuri: Janakpuri, Chandni Chowk: Chandni Chowk, Nizamuddin: Nizamuddin, ITO: ITO (station),
+  Ashram: Ashram (station), New Delhi Station: New Delhi (station)}
+hyderabad: {Hitec City: HITEC City, Gachibowli: Gachibowli, Madhapur: Madhapur, Begumpet: Begumpet, Ameerpet: Ameerpet,
+  Banjara Hills: Banjara Hills, Jubilee Hills: Jubilee Hills, Secunderabad: Secunderabad Junction (station), Kukatpally: Kukatpally,
+  LB Nagar: LB Nagar, Uppal: Uppal, Miyapur: Miyapur, Mehdipatnam: Mehdipatnam, Kondapur: Kondapur, Dilsukhnagar: Dilsukh Nagar}

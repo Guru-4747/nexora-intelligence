@@ -74,8 +74,7 @@ st.caption("Ranked by the land only. Hospitals, stations, schools and underpasse
 st.subheader("Check a place")
 with st.form("flood-place", border=False):
     left, right = st.columns([5, 1], vertical_alignment="bottom")
-    text = left.text_input(f"Area or landmark in {city.name}", placeholder=f"For example {EXAMPLES[city.id]}",
-                           max_chars=100, key=f"flood-text-{city.id}")
+    text = ui.suggest(left, f"Area or landmark in {city.name}", places.known(city.id), f"flood-text-{city.id}", EXAMPLES[city.id])
     right.form_submit_button("Check", width="stretch", type="primary")
 if text.strip():
     with st.spinner("Searching"):

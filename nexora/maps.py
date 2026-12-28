@@ -108,15 +108,16 @@ def point(lat: float, lon: float, name: str, kind: str, lines: list[str], look: 
 
 
 def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, play=None, legend=(),
-         reach=False, lines=(), cars=(), note="", key="map") -> str:
+         reach=False, lines=(), cars=(), note="", ends=(), key="map") -> str:
     """shown: a score per flood area to colour the map with. pins: areas to number. play: values by the hour.
-    reach: with a place, also show the nearest station. lines: routes to draw. cars: dots that drive along them."""
+    reach: with a place, also show the nearest station. lines: routes to draw. cars: dots that drive along them.
+    ends: places to mark A and B."""
     rings = _areas(city.id)
     lats, lons = [y for a in rings for _, y in a["c"]], [x for a in rings for x, _ in a["c"]]
     box = [min(lons), min(lats), max(lons), max(lats)]
     data = {"id": f"{key}:{city.id}:{place.name if place else ''}", "style": STYLE, "box": box, "ramp": RAMP,
             "center": [city.longitude, city.latitude], "zoom": 10.5, "points": list(points),
-            "marks": places(city.id)["marks"], "legend": [*legend, *LAND], "play": play}
+            "marks": places(city.id)["marks"], "names": places(city.id)["names"], "legend": [*legend, *LAND], "play": play}
     # Every map gets the areas, so a click anywhere can explain the spot. Only some shade them.
     data["shade"] = shown is not None
     data["areas"] = [{k: a[k] for k in ("n", "s", "c", "l")} | {"v": int(v)}
@@ -126,6 +127,8 @@ def html(city, *, points=(), shown=None, listed=None, pins=None, place=None, pla
         data["listedName"] = f"Flood point listed by {flood.info(city.id)['list']['by']}"
     if pins is not None:
         data["pins"] = [{"lat": r.lat, "lon": r.lon, "name": r.name} for r in pins.itertuples(index=False)]
+    if ends:
+        data["pins"] = [{"lat": p.latitude, "lon": p.longitude, "name": p.name, "tag": t} for t, p in zip("AB", ends)]
     if place:
         data["place"] = {"lat": place.latitude, "lon": place.longitude, "name": place.name, "detail": place.detail}
         data["center"], data["zoom"] = [place.longitude, place.latitude], 15
@@ -164,4 +167,4 @@ def show(city, height: int = 600, **kw) -> None:
 
 
 HELP = ("Zoom in with the + button, or with ⌘ or Ctrl and scroll, to see streets, shops, schools and temples. Click any of them for its name and what we know about "
-        "that area, or search inside the map. Your search there goes to Komoot's Photon.")
+        "that area, or search inside the map. What you type there goes to Komoot's Photon.")

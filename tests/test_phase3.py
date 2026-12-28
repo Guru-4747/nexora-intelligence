@@ -10,7 +10,7 @@ from nexora.config import load_cities
 from nexora.ml import features as F
 from nexora.ml import predict
 from nexora.sources import open_meteo
-from tests.test_app import ago, cards, pm, rec, show
+from tests.test_app import ago, cards, choose, pm, rec, show
 
 NOW = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
 
@@ -95,7 +95,7 @@ def test_place_page(monkeypatch):
                 pm("Nearest but old", 5, latitude=12.935, longitude=77.624, t=ago(hours=30))])
     at = show("views/place.py")
     assert not at.header
-    at.text_input[0].set_value("koramangala")
+    choose(at, next(b.key for b in at.selectbox if b.key.startswith("text-")), "near my office")
     at.button[0].click().run()
     assert not at.exception and at.header[0].value == "Koramangala"
     assert cards(at)["Temperature"] == "28.4 °C" and cards(at)["PM2.5"] == "40 µg/m³"
@@ -123,7 +123,7 @@ def test_place_page_shows_everything(monkeypatch):
     monkeypatch.setattr(predict, "_reports", lambda c: (obs, 28.56, 77.1))
     monkeypatch.setattr(predict, "_forecast", lambda lat, lon: fc)
     at = show("views/place.py", city="Delhi")
-    at.text_input[0].set_value("connaught place")
+    choose(at, next(b.key for b in at.selectbox if b.key.startswith("text-")), "connaught place")
     at.button[0].click().run()
     assert not at.exception
     c = cards(at)
@@ -137,7 +137,7 @@ def test_place_page_offline_in_every_city(monkeypatch, city):
     c = next(c for c in load_cities() if c.name == city)
     monkeypatch.setattr(places, "_nominatim", lambda t, x: [places.Place("Centre", "Centre", c.latitude, c.longitude)])
     at = show("views/place.py", city=city)
-    at.text_input[0].set_value("centre")
+    choose(at, next(b.key for b in at.selectbox if b.key.startswith("text-")), "centre")
     at.button[0].click().run()
     assert not at.exception and cards(at)["AQI, last 24 hours"] == "No data"
     assert any("out of 100" in m.value for m in at.markdown)
@@ -151,7 +151,7 @@ def test_place_weather_falls_back_to_the_city_centre_and_says_so(monkeypatch):
     store.save([*saved, rec(source="open_meteo", data_type="model_estimate", location_id="c", metric="temperature",
                             value=21.5, observed_at=ago(hours=1), retrieved_at=ago(hours=1))])
     at = show("views/place.py")
-    at.text_input[0].set_value("here")
+    choose(at, next(b.key for b in at.selectbox if b.key.startswith("text-")), "here")
     at.button[0].click().run()
     assert not at.exception and "Bengaluru centre" in at.warning[0].value
     assert cards(at)["Temperature"] == "21.5 °C" and cards(at)["Warmest"] == "23 °C"
@@ -162,6 +162,6 @@ def test_place_not_found(monkeypatch):
     monkeypatch.setattr(places, "_nominatim", lambda t, c: [])
     monkeypatch.setattr(places, "_photon", lambda t, c: [])
     at = show("views/place.py")
-    at.text_input[0].set_value("qwerty")
+    choose(at, next(b.key for b in at.selectbox if b.key.startswith("text-")), "qwerty")
     at.button[0].click().run()
     assert "Nothing called" in at.info[0].value

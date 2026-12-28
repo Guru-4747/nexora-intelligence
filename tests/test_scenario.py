@@ -10,7 +10,7 @@ from nexora.config import load_cities
 from nexora.ml import predict_air
 from nexora.sources import open_meteo
 from tests.test_air import END, city_hours, hours, weather
-from tests.test_app import ago, cards, show
+from tests.test_app import ago, cards, choose, show
 from tests.test_core import rec
 
 NOW = pd.Timestamp("2026-06-01T00:00Z")
@@ -77,7 +77,7 @@ def page(city, kind=None, place=None):
     if kind:
         at.radio(key="lab-kind").set_value(kind).run()
     if place:
-        at.text_input(key=next(t.key for t in at.text_input if t.key.startswith("lab-place"))).set_value(place).run()
+        choose(at, next(b.key for b in at.selectbox if b.key.startswith("lab-place")), place).run()
     assert not at.exception
     return at
 
@@ -153,7 +153,7 @@ def test_typing_sets_the_city_place_and_sliders(full):
     at = write(show("views/scenario.py", city="Salem"), "100 mm rain near Connaught Place delhi for 6 hours")
     assert at.title[0].value == "Delhi Scenario Lab" and "Understood" in at.success[0].value
     c = cards(at)
-    assert c["Rain in 24 hours: your scenario"] == "118.0 mm" and "Score at Here: your scenario" in c
+    assert c["Rain in 24 hours: your scenario"] == "118.0 mm" and "Score at Connaught Place: your scenario" in c
     at = write(at, "delhi reaches 40 degrees")
     assert cards(at)["Highest temperature: your scenario"] == "40 °C"
     at = write(at, "tell me a joke")

@@ -29,6 +29,14 @@ def show(path="app.py", city=None):
     return at
 
 
+def choose(at, key, value):
+    """Type into a suggestion box. The test tool only knows listed options, so add the new one first."""
+    box = at.selectbox(key=key)
+    if value not in box.options:
+        box.options.append(value)
+    return box.set_value(value)
+
+
 def cards(at):
     return {m.label: m.value for m in at.metric}
 

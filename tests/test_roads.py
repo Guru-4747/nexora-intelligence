@@ -4,7 +4,7 @@ import pytest
 
 from nexora import places, roads
 from nexora.config import load_cities
-from tests.test_app import cards, show
+from tests.test_app import cards, choose, show
 
 SPOTS = {"bengaluru": ("Outer Ring Road", 12.930, 77.678), "chennai": ("Anna Salai", 13.06, 80.255),
          "salem": ("Omalur Main Road", 11.68, 78.13), "mumbai": ("Western Express Highway", 19.115, 72.856),
@@ -78,23 +78,62 @@ def finds(monkeypatch):
 
 
 @pytest.mark.parametrize("city", [c.name for c in load_cities()])
-def test_page_in_every_city(finds, city):
+def test_route_and_closure_in_every_city(city):
+    """Offline: the example places are in our own list, so no search service is needed."""
     at = show("views/roads.py", city=city)
-    assert "Journeys affected" in cards(at) and cards(at)["Usual way"]
+    assert "min" in cards(at)["Quickest way"] and " to " in at.subheader[0].value and not at.warning
+    at.radio(key="roads-mode").set_value("A closed road").run()
+    assert not at.exception and "Journeys affected" in cards(at) and not at.warning
 
 
-def test_page_reads_typed_closures_and_trips(finds):
+@pytest.mark.parametrize("text,start,end,city", [
+    ("from Koramangala to Whitefield", "Koramangala", "Whitefield", None), ("koramangala to whitefield", "koramangala", "whitefield", None),
+    ("show me the best route from T Nagar to Velachery in chennai", "T Nagar", "Velachery", "chennai"),
+    ("how to go from Majestic to HSR Layout?", "Majestic", "HSR Layout", None)])
+def test_reads_typed_routes(text, start, end, city):
+    a = roads.read(text)
+    assert (a.road, a.place, a.start, a.end, a.city) == ("", "", start, end, city)
+
+
+def test_second_way_is_different_and_not_much_longer():
+    a, b = places.known("bengaluru")["Koramangala"], places.known("bengaluru")["Whitefield"]
+    ends = (a.latitude, a.longitude), (b.latitude, b.longitude)
+    best, _ = roads.trip("bengaluru", None, *ends)
+    other = roads.another("bengaluru", best, *ends)
+    assert 8000 < best.metres < 25000 and best.seconds < other.seconds < 1.5 * best.seconds
+    assert np.allclose(best.path[[0, -1]], other.path[[0, -1]], atol=2e-5)
+
+
+@pytest.mark.parametrize("city", [c.id for c in load_cities()])
+def test_suggestions_are_real_places_in_the_city(city):
+    c, known = next(c for c in load_cities() if c.id == city), places.known(city)
+    assert len(known) > 300 and list(known)[0][0].isupper()
+    assert all(roads.distance((p.latitude, p.longitude), (c.latitude, c.longitude)) < 60_000 for p in known.values())
+    first = list(known)[2]
+    assert places.search(first.lower(), c)[0][0] == known[first]
+
+
+def test_typing_a_route_switches_city_and_draws_it():
     at = show("views/roads.py", city="Salem")
-    at.text_input(key="roads-text").set_value("close Outer Ring Road near Bellandur bangalore for 2 km, from A to B")
+    at.text_input(key="roads-text").set_value("from andheri east to worli")
     at.button[0].click().run()
-    assert not at.exception and at.title[0].value == "Bengaluru road closures"
-    assert at.slider(key="roads-length").value == 2000 and at.text_input(key="roads-from-bengaluru").value == "A"
+    assert not at.exception and at.title[0].value == "Mumbai routes and closures"
+    assert at.subheader[0].value == "Andheri East to Worli" and at.selectbox(key="roads-from-mumbai").value == "Andheri East"
+
+
+def test_page_reads_typed_closures_and_trips():
+    at = show("views/roads.py", city="Salem")
+    at.text_input(key="roads-text").set_value("close Outer Ring Road near Bellandur bangalore for 2 km, from Koramangala to Marathahalli")
+    at.button[0].click().run()
+    assert not at.exception and at.title[0].value == "Bengaluru routes and closures" and at.radio(key="roads-mode").value == "A closed road"
+    assert at.slider(key="roads-length").value == 2000 and at.selectbox(key="roads-from-bengaluru").value == "Koramangala"
     assert "Outer Ring Road" in at.subheader[0].value
 
 
 def test_page_explains_unknown_roads_and_places(finds):
     at = show("views/roads.py", city="Bengaluru")
-    at.text_input(key="roads-road-bengaluru").set_value("zzqq xx").run()
+    at.radio(key="roads-mode").set_value("A closed road").run()
+    choose(at, "roads-road-bengaluru", "zzqq xx").run()
     assert "nearest main road" in at.warning[0].value
-    at.text_input(key="roads-place-bengaluru").set_value("nowhere").run()
+    choose(at, "roads-place-bengaluru", "nowhere").run()
     assert "Nothing called" in at.warning[0].value and not at.exception

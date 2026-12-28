@@ -60,7 +60,10 @@ for city in load_cities():
     at = AppTest.from_file(str(ROOT / "views/place.py"), default_timeout=90)
     at.session_state["city"] = city.name
     at.run()
-    at.text_input[0].set_value(PLACES[city.name])
+    box = next(b for b in at.selectbox if b.key.startswith("text-"))
+    if PLACES[city.name] not in box.options:   # the test tool only accepts listed options
+        box.options.append(PLACES[city.name])
+    box.set_value(PLACES[city.name])
     at.button[0].click().run()
     print(f"{'':10} place page: " + "; ".join(f"{m.label} {m.value}" for m in at.metric))
     print(f"{'':10} {[m.value for m in at.markdown if 'out of 100' in m.value]} {[w.value[:90] for w in at.warning]}")
@@ -82,13 +85,14 @@ for city in load_cities():
                                          or str([i.value[:110] for i in at.info])))
         if at.exception or not (at.metric or at.info):
             problems.append(f"scenario {kind} for {city.name}: {[e.value for e in at.exception]}")
-    at = AppTest.from_file(str(ROOT / "views/roads.py"), default_timeout=90)
-    at.session_state["city"] = city.name
-    at.run()
-    print(f"{'':10} roads: {at.subheader[0].value if at.subheader else ''} " + "; ".join(f"{m.label} {m.value}" for m in at.metric[:6])
-          + f" {[w.value[:140] for w in at.warning]}")
-    if at.exception or not at.metric:
-        problems.append(f"roads page for {city.name}: {[e.value for e in at.exception]} {[w.value for w in at.warning]}")
+    for mode in ("A route", "A closed road"):
+        at = AppTest.from_file(str(ROOT / "views/roads.py"), default_timeout=90)
+        at.session_state["city"], at.session_state["roads-mode"] = city.name, mode
+        at.run()
+        print(f"{'':10} roads: {at.subheader[0].value if at.subheader else ''} " + "; ".join(f"{m.label} {m.value}" for m in at.metric[:6])
+              + f" {[w.value[:140] for w in at.warning]}")
+        if at.exception or not at.metric:
+            problems.append(f"roads page for {city.name}: {[e.value for e in at.exception]} {[w.value for w in at.warning]}")
 r = http.session.get(maps.STYLE, timeout=20)
 if not r.ok:
     problems.append(f"map style: HTTP {r.status_code}")

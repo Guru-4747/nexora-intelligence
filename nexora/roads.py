@@ -71,6 +71,9 @@ class Network:
         self.d = np.r_[self.b, self.a[both]]
         self.edge = np.r_[np.arange(n), both]
         self.back = np.r_[np.zeros(n, bool), np.ones(len(both), bool)]
+        self.street = np.zeros(len(self.node), bool)
+        street = (self.kind >= 2) & ~z["link"]
+        self.street[np.r_[self.a[street], self.b[street]]] = True
         self.middle = (self.node[self.a] + self.node[self.b]) / 2
 
     def shape(self, e: int) -> np.ndarray:
@@ -119,7 +122,8 @@ class Network:
         return _metres(self.middle, lat, lon)
 
     def nearest_node(self, lat: float, lon: float) -> int:
-        return int(_metres(self.node, lat, lon).argmin())
+        """The nearest junction on an ordinary street, so a trip doesn't start on a flyover."""
+        return int(np.where(self.street, _metres(self.node, lat, lon), np.inf).argmin())
 
 
 def distance(a, b) -> float:
@@ -178,10 +182,11 @@ def main_road_near(city_id: str, lat: float, lon: float) -> int | None:
     return int(net.name[i]) if far[i] < 3000 else None
 
 
-def longest(city_id: str, most: int = 40) -> list[str]:
-    """The city's longest named main roads."""
+@lru_cache(maxsize=6)
+def longest(city_id: str, most: int = 1500) -> list[str]:
+    """The city's longest named roads, main roads first."""
     net = network(city_id)
-    total = np.bincount(net.name, np.where(net.kind < MAIN, net.metres, 0), len(net.names))
+    total = np.bincount(net.name, np.where(net.kind < MAIN, net.metres * 1000, net.metres), len(net.names))
     order = [i for i in np.argsort(-total) if net.names[i]]
     return [net.names[i] for i in order[:most]]
 
@@ -271,13 +276,29 @@ def close(city_id: str, road: list[int], lat: float, lon: float, length_m: float
     return out
 
 
-def trip(city_id: str, closure: Closure, start: tuple[float, float], end: tuple[float, float]) -> tuple[Route | None, Route | None]:
-    """A chosen journey with the road open and with it shut."""
+def trip(city_id: str, closure: Closure | None, start: tuple[float, float], end: tuple[float, float]) -> tuple[Route | None, Route | None]:
+    """A chosen journey with every road open and with the closure."""
     net = network(city_id)
     s, e = net.nearest_node(*start), net.nearest_node(*end)
     if s == e:
         return None, None
-    return net.route(net.graph(), s, e), net.route(net.graph(closure.closed), s, e)
+    before = net.route(net.graph(), s, e)
+    return before, net.route(net.graph(closure.closed), s, e) if closure is not None else None
+
+
+def another(city_id: str, best: Route, start: tuple[float, float], end: tuple[float, float]) -> Route | None:
+    """A second way that is mostly different and at most half as long again, or None."""
+    net = network(city_id)
+    m, pick = net.graph()
+    used = np.isin(net.edge, best.edges)
+    m = m.copy()
+    n, rows = len(net.node), np.repeat(np.arange(len(net.node)), np.diff(m.indptr))
+    pairs = rows.astype(np.int64) * n + m.indices
+    m.data[np.isin(pairs, net.s[used].astype(np.int64) * n + net.d[used])] *= 1.6
+    r = net.route((m, pick), net.nearest_node(*start), net.nearest_node(*end))
+    r.seconds = float(net.seconds[r.edges].sum())
+    shared = net.metres[r.edges[np.isin(r.edges, best.edges)]].sum()
+    return r if shared < 0.6 * r.metres and r.seconds < 1.5 * best.seconds else None
 
 
 def steps(route: Route, short: float = 60) -> list[tuple[str, float]]:
@@ -324,10 +345,14 @@ def read(text: str) -> Asked:
     if m:
         out.start, out.end = m[1].strip(), m[2].strip()
         s = s.replace(m[0], " ")
+    if not out.start and not re.search(r"\b(clos\w*|shut\w*|block\w*|flood\w*|accident)\b", s, re.I):
+        m = re.fullmatch(r"(?:(?:show|find|give|get|me|the|best|way|route|directions?|how|do|can|i|to go|go|travel|drive|trip)\s+)*(.+?)\s+to\s+(.+?)[?!.]*", s, re.I)
+        if m:
+            out.start, out.end, s = m[1].strip(), m[2].strip(), ""
     s = re.sub(r"\b(what if|if|when|please|can you|closed?|closes|closing|closure|shut|shuts|shutting|block(?:ed|s)?|blocking|"
-               r"is|are|was|gets?|due to|because of|flood(?:ed|ing|s)?|all roads|every road|whole area|accident|repairs?|the|of|road work|roadwork|trip|route|going|detour)\b",
+               r"is|are|was|gets?|due to|because of|flood(?:ed|ing|s)?|all roads|every road|whole area|accident|repairs?|the|of|road work|roadwork|trip|route|going|go|goes|travel|drive|detour|show|find|give|get|me|best|way|directions?|how|do|can|i)\b",
                " ", s, flags=re.I)
-    s = re.sub(r"[?!.;]", " ", s)
+    s = re.sub(r"[?!.;]|^\s*to\b|\bto\s*[?!.;]*\s*$", " ", s, flags=re.I)
     parts = re.split(r"\b(?:near|at|around|in|beside|opposite|by)\b|,", s, maxsplit=1, flags=re.I)
     out.road = " ".join(parts[0].split())
     out.place = " ".join(parts[1].replace(",", " ").split()) if len(parts) > 1 else ""

@@ -139,3 +139,14 @@ def area_table(top: pd.DataFrame, city: City, before: pd.Series | None = None, a
                      "Hospitals and clinics": len(p["hospitals"]), "Stations": ", ".join(p["stations"]) or "None",
                      "Schools": p["schools"], "Underpasses": p["underpasses"], "Why": "; ".join(flood.reasons(r))})
     return pd.DataFrame(rows)
+
+
+def suggest(box, label: str, options, key: str, example: str = "", **kw) -> str:
+    """A box that suggests names as you type, and still accepts anything else."""
+    now = (st.session_state.get(key) or "").strip()
+    st.session_state[key] = now or None
+    options = list(options)
+    if now and now not in options:
+        options.insert(0, now)
+    return (box.selectbox(label, options, index=None, key=key, accept_new_options=True,
+                          placeholder=f"Start typing, for example {example}" if example else "Start typing", **kw) or "").strip()

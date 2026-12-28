@@ -12,6 +12,7 @@
   #find button { border: 0; background: none; padding: 0 12px; font: inherit; font-weight: 600; color: #1757ac; cursor: pointer }
   #hits { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto }
   #hits li button { width: 100%; text-align: left; padding: 8px 12px; border-top: 1px solid #eee; font-weight: 400; color: #191919 }
+  #hits li button:hover, #hits li button:focus { background: #eef3fb }
   #hits small, .maplibregl-popup small { color: #555 }
   #play { left: 10px; right: 10px; bottom: 30px; padding: 8px 12px; display: none; gap: 6px 12px; align-items: center; flex-wrap: wrap }
   #play button { font: inherit; border: 1px solid #bbb; background: #fff; color: #191919; border-radius: 6px; padding: 4px 10px; cursor: pointer }
@@ -38,7 +39,7 @@
 <div id="wrap">
   <div id="map" role="region" aria-label="Map"></div><canvas id="sky" aria-hidden="true"></canvas>
   <div id="find" class="panel">
-    <form><input aria-label="Search this map" placeholder="Search shops, streets, landmarks" maxlength="100"><button>Search</button></form>
+    <form><input aria-label="Search this map" autocomplete="off" placeholder="Search shops, streets, landmarks" maxlength="100"><button>Search</button></form>
     <ul id="hits"></ul>
   </div>
   <div id="play" class="panel">
@@ -165,7 +166,7 @@ function start() {
   const pins = []
   for (const [i, p] of (D.pins || []).entries()) {
     const el = document.createElement("div"), b = document.createElement("b"), s = document.createElement("span")
-    el.className = "pin"; b.textContent = i + 1; s.textContent = p.name; el.append(b, s)
+    el.className = "pin"; b.textContent = p.tag || i + 1; if (p.tag) b.style.background = "#191919"; s.textContent = p.name; el.append(b, s)
     marker(el, [p.lon, p.lat], p.name, "", () => areaLines(areaAt([p.lon, p.lat])).slice(1), "left")
     pins.push([el, s])
   }
@@ -180,32 +181,53 @@ function start() {
     m.getElement().addEventListener("click", e => { e.stopPropagation(); open([D.place.lon, D.place.lat], D.place.name, D.place.detail, areaLines(areaAt([D.place.lon, D.place.lat]))) })
   }
 
-  // ---- search any place
-  let found = null
-  $("find").querySelector("form").addEventListener("submit", async e => {
-    e.preventDefault()
-    const text = e.target.querySelector("input").value.trim(), list = $("hits"); if (!text) return
-    const say = t => { list.textContent = ""; const li = document.createElement("li"); li.style.padding = "8px 12px"; li.textContent = t; list.append(li) }
-    say("Searching")
-    const [w, s, x, n] = D.box
+  // ---- search any place, with suggestions as you type
+  let found = null, asked = 0, wait = 0
+  const field = $("find").querySelector("input"), list = $("hits"), [w0, s0, e0, n0] = D.box
+  const say = t => { list.textContent = ""; const li = document.createElement("li"); li.style.padding = "8px 12px"; li.textContent = t; list.append(li) }
+  const pick = h => {
+    list.textContent = ""; field.value = h.name; asked++; clearTimeout(wait)
+    map.flyTo({ center: h.at, zoom: 16, animate: !calm })
+    if (found) found.remove()
+    found = new maplibregl.Marker({ color: "#00785f" }).setLngLat(h.at).addTo(map)
+    open(h.at, h.name, h.where, areaLines(areaAt(h.at)))
+  }
+  const own = [...(D.names || []).map(n => ({ name: n[0], at: [n[2], n[1]], where: "Area" })),
+    ...(D.marks || []).filter(m => m[1]).map(m => ({ name: m[1], at: [m[3], m[2]], where: LAND[m[0]][2] }))]
+  const local = t => { const start = [], word = []
+    for (const h of own) { const n = h.name.toLowerCase(); if (n.startsWith(t)) start.push(h); else if (n.includes(" " + t)) word.push(h) }
+    return [...start.sort((a, b) => a.name.length - b.name.length), ...word].slice(0, 6) }
+  let shown = []
+  const draw_hits = hits => { shown = hits; list.textContent = ""
+    for (const h of hits) { const li = document.createElement("li"), b = document.createElement("button"), sm = document.createElement("small")
+      b.type = "button"; b.textContent = h.name; sm.textContent = h.where ? " " + h.where : ""; b.append(sm); li.append(b); list.append(li)
+      b.addEventListener("click", () => pick(h)) } }
+  async function ask(text, hits, id) {
     try {
-      const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(text)}&limit=6&lang=en&lat=${D.center[1]}&lon=${D.center[0]}&bbox=${w},${s},${x},${n}`)
+      const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(text)}&limit=8&lang=en&lat=${D.center[1]}&lon=${D.center[0]}&bbox=${w0},${s0},${e0},${n0}`)
       if (!r.ok) throw 0
-      const hits = (await r.json()).features
-      if (!hits.length) return say("Nothing found in this city. Check the spelling.")
-      list.textContent = ""
-      for (const f of hits) {
-        const p = f.properties, at = f.geometry.coordinates, name = p.name || p.street || text
-        const where = [...new Set([p.street, p.district, p.city].filter(v => v && v !== name))].join(", ")
-        const li = document.createElement("li"), b = document.createElement("button"), sm = document.createElement("small")
-        b.type = "button"; b.textContent = name; sm.textContent = where ? " " + where : ""; b.append(sm); li.append(b); list.append(li)
-        b.addEventListener("click", () => {
-          list.textContent = ""; map.flyTo({ center: at, zoom: 16, animate: !calm })
-          if (found) found.remove()
-          found = new maplibregl.Marker({ color: "#00785f" }).setLngLat(at).addTo(map)
-          open(at, name, where, areaLines(areaAt(at))) })
-      }
-    } catch (err) { say("The search did not answer. Try again in a minute.") }
+      const more = (await r.json()).features.map(f => { const p = f.properties, name = p.name || p.street || text
+        return { name, at: f.geometry.coordinates, where: [...new Set([p.street, p.district, p.city].filter(v => v && v !== name))].join(", ") } })
+      if (id !== asked) return
+      const all = [...hits]
+      for (const h of more) if (!all.some(o => o.name.toLowerCase() === h.name.toLowerCase() && Math.hypot(o.at[0] - h.at[0], o.at[1] - h.at[1]) < 0.01)) all.push(h)
+      all.length ? draw_hits(all.slice(0, 10)) : (shown = [], say("Nothing found in this city. Check the spelling."))
+    } catch (err) { if (id === asked && !hits.length) { shown = []; say("The search did not answer. Try again in a minute.") } }
+  }
+  field.addEventListener("input", () => {
+    const text = field.value.trim(), id = ++asked; clearTimeout(wait)
+    if (text.length < 2) { shown = []; list.textContent = ""; return }
+    const hits = local(text.toLowerCase()); draw_hits(hits)
+    if (text.length > 2) wait = setTimeout(() => ask(text, hits, id), 450)
+  })
+  field.addEventListener("keydown", e => { if (e.key === "Escape") { shown = []; list.textContent = "" }
+    if (e.key === "ArrowDown") { const b = list.querySelector("button"); if (b) { e.preventDefault(); b.focus() } } })
+  list.addEventListener("keydown", e => { const b = [...list.querySelectorAll("button")], i = b.indexOf(document.activeElement)
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = b[i + (e.key === "ArrowDown" ? 1 : -1)]; n ? n.focus() : field.focus() } })
+  $("find").querySelector("form").addEventListener("submit", e => {
+    e.preventDefault(); const text = field.value.trim(); if (!text) return
+    if (shown.length) return pick(shown.find(h => h.name.toLowerCase() === text.toLowerCase()) || shown[0])
+    say("Searching"); ask(text, [], ++asked)
   })
 
   // ---- hour by hour

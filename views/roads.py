@@ -1,4 +1,4 @@
-"""Road closures: shut a road and see the way round."""
+"""Routes and closures: the way between two places, and the way round a shut road."""
 import pandas as pd
 import streamlit as st
 
@@ -10,52 +10,69 @@ START = {"bengaluru": ("Outer Ring Road", "Bellandur"), "chennai": ("Anna Salai"
          "delhi": ("Mathura Road", "Ashram"), "hyderabad": ("Sardar Patel Road", "Begumpet")}
 USUAL, DETOUR, SHUT = "#00785f", "#f0700a", "#191919"
 SIMULATED = ":orange-badge[Simulated]"
+ROUTE, CLOSE = "A route", "A closed road"
+TRIP = {"bengaluru": ("Koramangala", "Whitefield"), "chennai": ("T Nagar", "Velachery"), "salem": ("Salem Junction", "Ammapet"),
+        "mumbai": ("Bandra", "Worli"), "delhi": ("Connaught Place", "Hauz Khas"), "hyderabad": ("Hitec City", "Begumpet")}
+OTHER = "#7a5bc7"
 city, state = ui.current_city(), st.session_state
 
 
 def set_from(text: str) -> None:
-    """Reads a typed closure and fills in the boxes. Runs before the page redraws."""
+    """Reads a typed route or closure and fills in the boxes. Runs before the page redraws."""
     a, cities = roads.read(text), {c.id: c for c in load_cities()}
-    where = a.city or ui.current_city().id
-    if not a.city:   # a place that only another city has
-        others = [c for c in cities if c != where and typed.known_place(a.place, maps.names(c))]
-        if len(others) == 1 and not typed.known_place(a.place, maps.names(where)):
-            where = others[0]
-    if not a.road and not a.place:
-        state["roads-said"] = "I couldn't find a road in that. Try \"close Outer Ring Road near Bellandur\"."
+    where, asked = a.city or ui.current_city().id, a.place or a.start
+    if not a.city and asked.lower() not in {k.lower() for k in places.known(where)}:   # a place that only another city has
+        others = [c for c in cities if c != where and asked.lower() in {k.lower() for k in places.known(c)}]
+        where = others[0] if len(others) == 1 else where
+    if not (a.road or a.place or (a.start and a.end)):
+        state["roads-said"] = "I couldn't find a route or a road in that. Try \"from Koramangala to Whitefield\" or \"close Outer Ring Road near Bellandur\"."
         return
     state["city"], state["roads-said"] = cities[where].name, ""
-    for name, value in (("road", a.road), ("place", a.place), ("from", a.start), ("to", a.end)):
-        state[f"roads-{name}-{where}"] = value
-    state["roads-length"] = int(min(max(round((a.metres or 1000) / 250) * 250, 250), 3000))
-    state["roads-all"] = a.everything
+    state["roads-mode"] = CLOSE if a.road or a.place else ROUTE
+    names = {k.lower(): k for k in places.known(where)}
+    for name, value in (("from", a.start), ("to", a.end), *((("road", a.road), ("place", a.place)) if a.road or a.place else ())):
+        if value or state["roads-mode"] == CLOSE:
+            state[f"roads-{name}-{where}"] = names.get(value.lower(), value) if name != "road" else value
+    if state["roads-mode"] == CLOSE:
+        state["roads-length"] = int(min(max(round((a.metres or 1000) / 250) * 250, 250), 3000))
+        state["roads-all"] = a.everything
 
 
-st.title(f"{city.name} road closures")
-st.write("Shut a stretch of road and see the best way round. **This is a what-if on a map, not live traffic or a real closure.**")
+def swap() -> None:
+    a, b = f"roads-from-{city.id}", f"roads-to-{city.id}"
+    state[a], state[b] = state.get(b), state.get(a)
+
+
+st.title(f"{city.name} routes and closures")
+st.write("See the way between two places, or shut a road and see the way round. "
+         "**Times are estimates at normal speeds, not live traffic.**")
 road, near = START[city.id]
+first, last = TRIP[city.id]
 with st.form("roads-type", border=False):
     left, right = st.columns([5, 1], vertical_alignment="bottom")
-    left.text_input("Type a closure", key="roads-text", max_chars=200, placeholder=f"For example: close {road} near {near} for 2 km")
+    left.text_input("Type what you want", key="roads-text", max_chars=200, placeholder=f"For example: from {first} to {last}")
     right.form_submit_button("Run", type="primary", width="stretch",
                              on_click=lambda: state.get("roads-text", "").strip() and set_from(state["roads-text"]))
-for column, text in zip(st.columns(2), (f"Close {road} near {near}", f"{near} is flooded, all roads shut for 1 km")):
+for column, text in zip(st.columns(3), (f"From {first} to {last}", f"Close {road} near {near}", f"{near} is flooded, all roads shut for 1 km")):
     column.button(text, on_click=set_from, args=(text,), width="stretch", key=f"try-{text}")
 if state.get("roads-said"):
     st.warning(state["roads-said"])
 
-for key, value in ((f"roads-road-{city.id}", road), (f"roads-place-{city.id}", near), (f"roads-from-{city.id}", ""),
-                   (f"roads-to-{city.id}", ""), ("roads-length", 1000), ("roads-all", False)):
+for key, value in ((f"roads-road-{city.id}", road), (f"roads-place-{city.id}", near), (f"roads-from-{city.id}", first),
+                   (f"roads-to-{city.id}", last), ("roads-length", 1000), ("roads-all", False), ("roads-mode", ROUTE)):
     state.setdefault(key, value)
-a, b, c = st.columns(3)
-road = a.text_input("Road", key=f"roads-road-{city.id}", max_chars=80, help="Leave it empty to use the main road nearest the place.")
-near = b.text_input("Near", key=f"roads-place-{city.id}", max_chars=100)
-length = c.slider("Length shut", 250, 3000, step=250, format="%d m", key="roads-length")
-everything = st.toggle("Shut every road in that area, as a flood might", key="roads-all")
-with st.expander("Check your own trip (optional)", expanded=bool(state[f"roads-from-{city.id}"])):
-    a, b = st.columns(2)
-    origin = a.text_input("From", key=f"roads-from-{city.id}", max_chars=100)
-    target = b.text_input("To", key=f"roads-to-{city.id}", max_chars=100)
+mode = st.radio("Show", (ROUTE, CLOSE), horizontal=True, key="roads-mode")
+known = places.known(city.id)
+if mode == CLOSE:
+    a, b, c = st.columns(3)
+    road = ui.suggest(a, "Road", roads.longest(city.id), f"roads-road-{city.id}", road, help="Leave it empty to use the main road nearest the place.")
+    near = ui.suggest(b, "Near", known, f"roads-place-{city.id}", near)
+    length = c.slider("Length shut", 250, 3000, step=250, format="%d m", key="roads-length")
+    everything = st.toggle("Shut every road in that area, as a flood might", key="roads-all")
+a, b, c = st.columns([5, 5, 1], vertical_alignment="bottom")
+origin = ui.suggest(a, "From" if mode == ROUTE else "Your trip from (optional)", known, f"roads-from-{city.id}", first)
+target = ui.suggest(b, "To" if mode == ROUTE else "To (optional)", known, f"roads-to-{city.id}", last)
+c.button("⇄", on_click=swap, help="Swap From and To", width="stretch", key="roads-swap")
 
 
 def find(text: str):
@@ -68,20 +85,109 @@ def find(text: str):
     return found[0]
 
 
+def km(metres: float) -> str:
+    return f"{metres / 1000:.1f} km"
+
+
+def minutes(seconds: float) -> str:
+    return f"{seconds / 60:.0f} min"
+
+
+def table(route: roads.Route) -> pd.DataFrame:
+    return pd.DataFrame([{"Follow": n, "For": km(m) if m >= 1000 else f"{round(m, -1):.0f} m"} for n, m in roads.steps(route)])
+
+
+def passes(route: roads.Route) -> tuple[list[str], int, int]:
+    """Neighbourhoods along a route in order, and how many of its flood-map areas score over 80."""
+    cells, step = [], max(len(route.path) // 150, 1)
+    for lat, lon in route.path[::step]:
+        row = flood.at(city.id, float(lat), float(lon))
+        if row is not None and (not cells or cells[-1].cell != row.cell):
+            cells.append(row)
+    names = list(dict.fromkeys(maps.area_name(city.id, r.cell).removeprefix("Near ") for r in cells))
+    return names, sum(r.score > 80 for r in {r.cell: r for r in cells}.values()), len({r.cell for r in cells})
+
+
+def show_route(start, end) -> None:
+    ends = [(p.latitude, p.longitude) for p in (start, end)]
+    net = roads.network(city.id)
+    for p, at in zip((start, end), ends):
+        gap = roads.distance(net.node[net.nearest_node(*at)], at)
+        if gap > 1500:
+            st.warning(f"{p.name} is {gap / 1000:.1f} km from the nearest road on this map, so the route starts or ends short of it.")
+    best, _ = roads.trip(city.id, None, *ends)
+    if best is None:
+        st.warning("Those two places are at the same spot on the road map. Pick places further apart.")
+        return
+    other = roads.another(city.id, best, *ends)
+    st.subheader(f"{start.name} to {end.name}")
+    names, wet, areas = passes(best)
+    for column, (name, value, note) in zip(st.columns(3), (
+            ("Quickest way", minutes(best.seconds), f"{km(best.metres)}, at normal speeds"),
+            ("Another way", minutes(other.seconds) if other else "None close", f"{km(other.metres)}, mostly on other roads" if other else "Every other way is much longer"),
+            ("Flood-prone areas on the way", f"{wet} of {areas}", "Areas in the highest fifth of the flood map"
+             + ("" if flood.checked(city.id) else ", which is experimental here")))):
+        with column.container(border=True, height="stretch"):
+            st.metric(name, value)
+            st.caption(note)
+    lines = [{"path": best.path, "color": USUAL, "width": 7}]
+    cars = [{"path": best.path, "color": USUAL, "name": "Quickest way", "seconds": best.seconds}]
+    if other:
+        lines.insert(0, {"path": other.path, "color": OTHER, "width": 5})
+        cars.append({"path": other.path, "color": OTHER, "name": "Another way", "seconds": other.seconds})
+    maps.show(city, lines=lines, cars=cars, ends=(start, end), key=f"route-{start.name}-{end.name}", height=660,
+              note=f"Quickest {minutes(best.seconds)}, {km(best.metres)}." + (f" Another way {minutes(other.seconds)}, {km(other.metres)}." if other else ""),
+              legend=[(USUAL, "Quickest way"), *([(OTHER, "Another way")] if other else [])])
+    st.caption(maps.HELP)
+    if names:
+        st.markdown("**Passes through:** " + ", ".join(names[:25]) + (" and more" if len(names) > 25 else ""))
+    a, b = st.columns(2)
+    a.markdown("**Quickest way, road by road**")
+    a.dataframe(table(best), hide_index=True, width="stretch")
+    if other:
+        b.markdown("**Another way**")
+        b.dataframe(table(other), hide_index=True, width="stretch")
+
+
+def limits() -> None:
+    with st.expander("Method and limits"):
+        st.markdown("\n".join(f"- {x}" for x in LIMITS))
+
+
+LIMITS = [
+    "**Roads** come from OpenStreetMap, from motorways down to residential streets. Missing or outdated roads and one-way signs are possible.",
+    "**Times are estimates, not live traffic.** Each kind of road has one assumed speed: "
+    + ", ".join(f"{k.replace('_', ' ')} {v * 3.6:.0f}" for k, v in zip(roads.KINDS, roads.SPEED)) + " km/h, plus 4 seconds a junction.",
+    "**Real delays would be longer,** because everyone moves to the same few roads and queues form. This does not model queues, signals or how wide a road is.",
+    "**Turn bans are not included,** and neither are temporary restrictions. The way round may use narrow streets.",
+    "**Which journeys a closure affects:** up to 14 main roads into and 14 out of a circle around the closure are paired up, and each pair is routed with the "
+    "road open and shut. The maps show one affected journey each way, not the only detour.",
+    "**Do not use this for driving or emergencies.** Follow the traffic police and road signs."]
+if mode == ROUTE:
+    if not (origin and target):
+        st.info("Pick where you start and where you are going, and the route appears here.")
+    else:
+        start, end = find(origin), find(target)
+        if start and end:
+            with st.spinner("Finding the way"):
+                show_route(start, end)
+    limits()
+    st.stop()
+
 with st.spinner("Finding the place"):
-    spot = find(near) if near.strip() else None
-if near.strip() and spot is None:
+    spot = find(near) if near else None
+if near and spot is None:
     st.stop()
 centre = (spot.latitude, spot.longitude) if spot else (city.latitude, city.longitude)
 net = roads.network(city.id)
-ids = roads.find_road(city.id, road, *centre) if road.strip() else []
-by_place = near.strip() or f"the centre of {city.name}"
+ids = roads.find_road(city.id, road, *centre) if road else []
+by_place = near or f"the centre of {city.name}"
 if not ids:
     nearest = roads.main_road_near(city.id, *centre)
     if nearest is None:
         st.warning(f"There is no main road within 3 km of {by_place} on the map.")
         st.stop()
-    if road.strip():
+    if road:
         st.warning(f"No road called \"{road}\" was found near {by_place}, so this uses the nearest main road, "
                    f"**{net.names[nearest]}**. OpenStreetMap may know the road by another name.")
     ids = [nearest]
@@ -97,19 +203,7 @@ what = f"Every road within {length / 2:.0f} m of {shut.road} near {by_place}" if
 st.subheader(f"{what} is shut")
 
 
-def km(metres: float) -> str:
-    return f"{metres / 1000:.1f} km"
-
-
-def minutes(seconds: float) -> str:
-    return f"{seconds / 60:.0f} min"
-
-
-def table(route: roads.Route) -> pd.DataFrame:
-    return pd.DataFrame([{"Follow": n, "For": km(m) if m >= 1000 else f"{round(m, -1):.0f} m"} for n, m in roads.steps(route)])
-
-
-def compare(title: str, before: roads.Route, after: roads.Route | None, key: str) -> None:
+def compare(title: str, before: roads.Route, after: roads.Route | None, key: str, ends=()) -> None:
     """One journey: cards, map and the roads to follow."""
     st.markdown(f"**{title}** {SIMULATED}")
     more = after.seconds - before.seconds if after else 0
@@ -128,7 +222,7 @@ def compare(title: str, before: roads.Route, after: roads.Route | None, key: str
         cars.append({"path": after.path, "color": DETOUR, "name": "Way round", "seconds": after.seconds})
     lines += [{"path": s, "color": SHUT, "width": 7, "dash": True} for s in shut.shapes[:400]]
     note = f"Usual way {minutes(before.seconds)}. " + (f"Way round {minutes(after.seconds)}." if after else "No way round.")
-    maps.show(city, lines=lines, cars=cars, note=note, key=f"roads-{key}", height=620,
+    maps.show(city, lines=lines, cars=cars, note=note, ends=ends, key=f"roads-{key}", height=620,
               legend=[(USUAL, "Usual way"), (DETOUR, "Way round"), (SHUT, "Shut")])
     a, b = st.columns(2)
     a.markdown("**Way round, road by road**")
@@ -138,16 +232,18 @@ def compare(title: str, before: roads.Route, after: roads.Route | None, key: str
     b.dataframe(table(before), hide_index=True, width="stretch")
 
 
-if origin.strip() and target.strip():
+if origin and target:
     start, end = find(origin), find(target)
     if start and end:
         before, after = roads.trip(city.id, shut, (start.latitude, start.longitude), (end.latitude, end.longitude))
         if before is None:
             st.warning("Those two places are too close together, or not joined by road on this map.")
         elif not set(before.edges.tolist()) & set(shut.closed.tolist()):
-            st.success(f"Your trip from {start.name} to {end.name} does not use the shut road: {km(before.metres)}, {minutes(before.seconds)}.")
+            st.success(f"Your trip from {start.name} to {end.name} does not use the shut road.")
+            show_route(start, end)
+            st.divider()
         else:
-            compare(f"Your trip, {start.name} to {end.name}", before, after, "trip")
+            compare(f"Your trip, {start.name} to {end.name}", before, after, "trip", (start, end))
             st.divider()
 
 if shut.tested:
@@ -175,13 +271,4 @@ if row is not None:
     st.caption(f"Flood score where the road is shut: {row.score} of 100 ({flood.band(row.score).lower()})"
                + ("." if flood.checked(city.id) else ", from an experimental map."))
 st.caption(maps.HELP)
-with st.expander("Method and limits"):
-    st.markdown("\n".join(f"- {x}" for x in [
-        "**Roads** come from OpenStreetMap, from motorways down to residential streets. Missing or outdated roads and one-way signs are possible.",
-        "**Times are estimates, not live traffic.** Each kind of road has one assumed speed: "
-        + ", ".join(f"{k.replace('_', ' ')} {v * 3.6:.0f}" for k, v in zip(roads.KINDS, roads.SPEED)) + " km/h, plus 4 seconds a junction.",
-        "**Real delays would be longer,** because everyone moves to the same few roads and queues form. This does not model queues, signals or how wide a road is.",
-        "**Turn bans are not included,** and neither are temporary restrictions. The way round may use narrow streets.",
-        "**Which journeys:** up to 14 main roads into and 14 out of a circle around the closure are paired up, and each pair is routed with the "
-        "road open and shut. The maps show one affected journey each way, not the only detour.",
-        "**Do not use this for driving or emergencies.** Follow the traffic police and road signs."]))
+limits()

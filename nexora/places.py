@@ -3,15 +3,19 @@
 Two kinds of answer, never mixed: a weather model's value at the point, and
 measurements at the nearest air-quality stations with how far away they are.
 """
+import json
 import re
 import threading
 import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 
 import pandas as pd
+import yaml
 
 from nexora import http, live, store
+from nexora.config import ROOT
 from nexora.sources import open_meteo
 from nexora.sources.openaq import distance_km
 
@@ -27,6 +31,31 @@ class Place:
     detail: str
     latitude: float
     longitude: float
+
+
+@lru_cache
+def known(city_id: str) -> dict[str, Place]:
+    """Names to suggest while someone types: neighbourhoods first, then stations and hospitals."""
+    data = json.loads((ROOT / f"maps/{city_id}_places.json").read_text())
+    out = {n: Place(n, "Neighbourhood or locality, from OpenStreetMap", y, x) for n, y, x in data["names"]}
+    for kind, word in (("station", "station"), ("hospital", "hospital or clinic")):
+        for k, n, y, x in data["marks"]:
+            if k == kind and len(n) > 2:
+                label = n if word.split()[0] in n.lower() else f"{n} ({word})"
+                out.setdefault(label, Place(n, f"{word.capitalize()}, from OpenStreetMap", y, x))
+    first = {}
+    for name, same in yaml.safe_load((ROOT / "config/names.yaml").read_text())[city_id].items():
+        at = (same[0], same[1]) if isinstance(same, list) else (out[same].latitude, out[same].longitude)
+        first[name] = Place(name, f"{name}, from OpenStreetMap", *at)
+    return first | {k: v for k, v in out.items() if k not in first}
+
+
+@lru_cache
+def _lower(city_id: str) -> dict[str, Place]:
+    out = {}
+    for label, p in known(city_id).items():
+        out.setdefault(label.lower(), p)
+    return out
 
 
 def _box(city) -> tuple[float, float, float, float]:
@@ -83,6 +112,8 @@ def search(text: str, city) -> tuple[list[Place], bool]:
     point = from_coordinates(text)
     if point:
         return _near([point], city), False
+    if text.lower() in _lower(city.id):   # one of our own suggestions, so no need to ask anyone
+        return [_lower(city.id)[text.lower()]], False
 
     def ask():
         try:

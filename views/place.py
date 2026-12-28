@@ -16,10 +16,9 @@ st.title("Find a place")
 
 with st.form("find", border=False):
     left, right = st.columns([5, 1], vertical_alignment="bottom")
-    text = left.text_input(f"Area, landmark or coordinates in {city.name}", key=f"text-{city.id}",
-                           placeholder=f"For example {EXAMPLES[city.id]}", max_chars=100)
+    text = ui.suggest(left, f"Area, landmark or coordinates in {city.name}", places.known(city.id), f"text-{city.id}", EXAMPLES[city.id])
     right.form_submit_button("Search", width="stretch", type="primary")
-st.caption("Your search goes to OpenStreetMap's Nominatim or Komoot's Photon to find the place. "
+st.caption("Pick a suggestion, or type any address or landmark and press Enter. Anything not in the list goes to OpenStreetMap's Nominatim or Komoot's Photon to find the place. "
            "The place's position goes to Open-Meteo for its weather.")
 if not text.strip():
     st.stop()

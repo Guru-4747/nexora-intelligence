@@ -20,8 +20,8 @@ kinds = list(config)
 def set_from(text: str) -> None:
     """Reads a typed scenario and moves the city, sliders and place to match. Runs before the page redraws."""
     state, t = st.session_state, typed.read(text)
-    if re.search(r"\b(clos\w*|shut|block\w*|detour)\b", text, re.I) and re.search(r"\b(road|rd|highway|street|flyover|orr|marg|salai)\b", text, re.I):
-        state["lab-said"] = (False, ["That sounds like a road closure. Open **Road closures** in the sidebar and type it there."])
+    if re.search(r"\bfrom\s+\D+?\s+to\s+\D", text, re.I) or re.search(r"\b(clos\w*|shut|block\w*|detour)\b", text, re.I) and re.search(r"\b(road|rd|highway|street|flyover|orr|marg|salai)\b", text, re.I):
+        state["lab-said"] = (False, ["That sounds like a route or a road closure. Open **Routes and closures** in the sidebar and type it there."])
         return
     if t.kind is None:
         state["lab-said"] = (False, ["I couldn't find a scenario in that. Mention rain, heat, pollution or wind, "
@@ -120,8 +120,7 @@ def pair(title: str, before: str, after: str, notes=("", ""), tag: str = REAL) -
 
 def pick_place():
     """An optional spot, so the result can be read for one neighbourhood."""
-    text = st.text_input(f"See it for one place in {city.name} (optional)", max_chars=100,
-                         placeholder=f"For example {EXAMPLES[city.id]}", key=f"lab-place-{city.id}")
+    text = ui.suggest(st, f"See it for one place in {city.name} (optional)", places.known(city.id), f"lab-place-{city.id}", EXAMPLES[city.id])
     if not text.strip():
         return None
     with st.spinner("Searching"):

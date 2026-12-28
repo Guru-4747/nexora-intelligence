@@ -6,7 +6,7 @@ import pytest
 
 from nexora import flood, places, store
 from nexora.config import load_cities
-from tests.test_app import ago, cards, rec, show
+from tests.test_app import ago, cards, choose, rec, show
 
 CITIES = [c.id for c in load_cities()]
 NOW = pd.Timestamp.now("UTC")
@@ -65,7 +65,7 @@ def test_flood_page_with_rain_and_a_place(monkeypatch):
     monkeypatch.setattr(places, "search", lambda t, c: ([places.Place("Somewhere", "Somewhere", r["lat"], r["lon"])], False))
     at = show("views/flood.py")
     assert cards(at)["Rain forecast, next 24 hours"] == "24.0 mm"
-    at.text_input[0].set_value("somewhere")
+    choose(at, "flood-text-bengaluru", "somewhere")
     at.button[0].click().run()
     assert not at.exception and any("Somewhere: 100 out of 100" in m.value for m in at.markdown)
 

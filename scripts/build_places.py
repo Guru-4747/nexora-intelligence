@@ -2,7 +2,8 @@
 
     python scripts/build_places.py FOLDER_WITH_PLACES_DATA [city ...]
 
-Writes maps/<city>_places.json: a name and landmark list per area, and the landmarks to draw.
+Writes maps/<city>_places.json: a name and landmark list per area, the landmarks to draw,
+and every place name for the suggestions people see while typing.
 """
 import json
 import sys
@@ -67,8 +68,20 @@ def build(folder: Path, city) -> None:
                     "stations": [o[1] for o in here if o[0] == "station"],
                     "schools": sum(o[0] == "school" for o in here), "underpasses": sum(o[0] == "underpass" for o in here)}
         marks += [list(o) for o in here if o[0] != "school"]
+    lats, lons = zip(*(h3.cell_to_latlng(c) for c in cells))
+    inside = sorted((r, n, round(y, 5), round(x, 5)) for r, n, y, x in names
+                    if len(n) > 2 and min(lats) - 0.02 < y < max(lats) + 0.02 and min(lons) - 0.02 < x < max(lons) + 0.02)
+    listed, big = {}, [p for p in inside if p[0] == 0]
+    for r, n, y, x in inside:
+        same = [v for k, v in listed.items() if k == n or k.startswith(n + ", ")]
+        if any(distance_km(y, x, v[0], v[1]) < 1.5 for v in same):
+            continue
+        if same:   # another place with this name: say which one by its nearest suburb
+            near = min((distance_km(y, x, b[2], b[3]), b[1]) for b in big if b[1] != n)[1]
+            n = f"{n}, {near}"
+        listed.setdefault(n, (y, x))
     (ROOT / f"maps/{city.id}_places.json").write_text(
-        json.dumps({"areas": areas, "marks": marks}, ensure_ascii=False, separators=(",", ":")))
+        json.dumps({"areas": areas, "marks": marks, "names": [[n, *v] for n, v in listed.items()]}, ensure_ascii=False, separators=(",", ":")))
     print(city.name, len(areas), "areas,", sum(not a["name"] for a in areas.values()), "without a name,",
           len(marks), "landmarks", {k: sum(m[0] == k for m in marks) for k in ("hospital", "station", "underpass")})
 
