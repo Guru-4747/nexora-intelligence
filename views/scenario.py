@@ -180,7 +180,7 @@ def rain() -> None:
     st.caption(f"{SIMULATED} Rain falls hour by hour and areas darken as it adds up. Press Today to compare. The red numbers are the "
                "ten places that score highest here. " + maps.HELP)
 
-    st.subheader("Places to watch")
+    st.subheader("Places to watch" if flood.checked(city.id) else "Highest-ranked places (experimental)")
     by_cell = [pd.Series(x.to_numpy(), index=df["cell"]) for x in (before, after)]
     st.dataframe(ui.area_table(top, city, *by_cell), hide_index=True, width="stretch")
     high = df.loc[after > 60, "cell"]

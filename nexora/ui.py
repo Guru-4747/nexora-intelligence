@@ -135,7 +135,7 @@ def area_table(top: pd.DataFrame, city: City, before: pd.Series | None = None, a
     for i, r in enumerate(top.itertuples(index=False), 1):
         p = maps.places(city.id)["areas"][r.cell]
         scores = {"Score": r.score} if before is None else {"Today": before[r.cell], "Your scenario": after[r.cell]}
-        rows.append({"No.": i, "Place": r.name, **scores, "Why": "; ".join(flood.reasons(r)), "Listed flood points": r.reported,
+        rows.append({"No.": i, "Place": r.name, **scores, "Listed flood points": r.reported,
                      "Hospitals and clinics": len(p["hospitals"]), "Stations": ", ".join(p["stations"]) or "None",
-                     "Schools": p["schools"], "Underpasses": p["underpasses"]})
+                     "Schools": p["schools"], "Underpasses": p["underpasses"], "Why": "; ".join(flood.reasons(r))})
     return pd.DataFrame(rows)
