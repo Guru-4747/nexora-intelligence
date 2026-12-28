@@ -183,6 +183,31 @@ with sync_playwright() as p:
             page.get_by_role("button", name="Download the PDF").click()
         d.value.save_as(str(OUT / "report.pdf"))
 
+    def health():
+        page.goto(f"{URL}/health")
+        page.get_by_text("The last 48 hours").wait_for(timeout=90_000)
+        page.wait_for_timeout(3000)
+        page.set_viewport_size({"width": 1360, "height": 2300})
+        page.wait_for_timeout(1500)
+        shot("health")
+        page.set_viewport_size({"width": 1360, "height": 1000})
+
+    def phone():
+        """Every page on a phone, and whether anything is wider than the screen."""
+        context = browser.new_context(**p.devices["Pixel 7"])
+        small = context.new_page()
+        for name in ("", "ask", "place", "air", "weather", "flood", "scenario", "roads", "model", "health", "report"):
+            small.goto(f"{URL}/{name}")
+            small.locator("h1").first.wait_for(timeout=90_000)
+            small.wait_for_timeout(7000)
+            wide = small.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+            small.screenshot(path=str(OUT / f"phone-{name or 'overview'}.png"))
+            print("phone", name or "overview", "ok" if wide <= 1 else f"TOO WIDE by {wide}px",
+                  "ERROR ON PAGE" if small.locator("[data-testid=stException]").count() else "", flush=True)
+        context.close()
+
+    step("health", health)
+    step("phone", phone)
     step("ask", ask)
     step("report", report)
     step("suggestions", suggestions)

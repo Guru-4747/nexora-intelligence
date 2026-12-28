@@ -2,7 +2,7 @@ name: screens
 on:
   workflow_dispatch:
   push:
-    branches: [maps, roads, assistant]
+    branches: [maps, roads, assistant, launch]
 permissions:
   contents: write
 jobs:

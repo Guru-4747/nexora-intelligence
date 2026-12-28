@@ -17,8 +17,9 @@ if no_status or no_history:
 if status:
     newest = max(pd.Timestamp(s["last_run"]) for s in status.values())
     late = now - newest > pd.Timedelta(hours=2)
-    (st.warning if late else st.success)(f"{'**The collector is late.** ' if late else ''}Last run {age_text(newest)}, at {ui.clock(newest, city)}. "
-                                         + ("Every source answered." if all(s["state"] == "ok" for s in status.values()) else "Not every source answered."))
+    fine = all(s["state"] == "ok" for s in status.values())
+    (st.success if fine and not late else st.warning)(f"{'**The collector is late.** ' if late else ''}Last run {age_text(newest)}, at {ui.clock(newest, city)}. "
+                                         + ("Every source answered." if fine else "Not every source answered."))
     st.subheader("The last run")
     for column, (name, s) in zip(st.columns(len(status)), status.items()):
         with column.container(border=True, height="stretch"):

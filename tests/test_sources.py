@@ -1,5 +1,5 @@
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -94,3 +94,33 @@ def test_openaq_values(cities, now):
 def test_openaq_bbox_is_longitude_first(cities):
     west, south, east, north = map(float, openaq.bbox(cities[0]).split(","))
     assert west < 77.5946 < east and south < 12.9716 < north
+
+
+# Real answers, saved by scripts/save_responses.py on 28 December 2026 ----------------------------------------------
+
+def saved(name):
+    d = json.loads((FIX / f"{name}.json").read_text(encoding="utf-8"))
+    return d["answer"], datetime.fromisoformat(d["saved_at"])
+
+
+def test_real_open_meteo_answer(cities):
+    answer, when = saved("open_meteo")
+    recs = open_meteo.parse(answer, cities, when)
+    assert {r.city_id for r in recs} == {c.id for c in cities}
+    now_values = [r for r in recs if r.data_type == DataType.MODEL_ESTIMATE]
+    assert len(now_values) == 6 * 5 and all(when - r.observed_at < timedelta(hours=1) for r in now_values)
+    assert answer[4]["current"]["temperature_2m"] == pick(now_values, "temperature", "delhi").value
+
+
+def test_real_openaq_answers(cities):
+    delhi = next(c for c in cities if c.id == "delhi")
+    places, when = saved("openaq_locations")
+    stations = openaq.active_stations(places, delhi, when)
+    assert stations and all(s["id"] in {x["id"] for x in places["results"]} for s in stations)
+    latest = openaq.parse_latest(saved("openaq_latest")[0], stations[0], delhi, when)
+    assert {r.metric for r in latest} == {"pm25", "pm10", "no2"} and {r.unit for r in latest} == {"µg/m³"}
+    pm = next(x["parameter"] for x in stations[0]["sensors"] if x["parameter"]["name"] == "pm25")
+    answer, _ = saved("openaq_hours")
+    hours = openaq.parse_hours(answer, stations[0], pm, delhi, when)
+    assert len(hours) == len(answer["results"]) and {r.metric for r in hours} == {"pm25_1h"}
+    assert hours[-1].observed_at.isoformat() == answer["results"][-1]["period"]["datetimeTo"]["utc"].replace("Z", "+00:00")

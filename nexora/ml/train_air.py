@@ -63,6 +63,11 @@ def gain(d: pd.DataFrame, versus: str) -> list:
     return [round(float(q), 1) for q in np.percentile(s[:, 0] / s[:, 1], [2.5, 97.5])]
 
 
+def split(df: pd.DataFrame, cut: pd.Timestamp) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Train on hours before the cut. Test only on forecasts made after it, so nothing learned overlaps the test."""
+    return df[df["time"] < cut], df[df["t0"] >= cut].copy()
+
+
 def main(folder: Path, city: str) -> None:
     air, weather = pd.read_parquet(folder / "pm25.parquet"), pd.read_parquet(folder / "weather.parquet")
     where = air.groupby("station")[["latitude", "longitude"]].first()
@@ -84,7 +89,7 @@ def main(folder: Path, city: str) -> None:
         checks[name] = {str(h): score(part[part["horizon"] == h], limit) for h in F.HORIZONS}
         print(name, json.dumps(checks[name]))
 
-    past, test = df[df["time"] < cut], df[df["t0"] >= cut].copy()
+    past, test = split(df, cut)
     model = fit(past)
     test["model"] = predict(model, test)
     result = {}
