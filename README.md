@@ -13,7 +13,7 @@ Every value shows its source, its age, and whether it was measured or modelled.
 | Phase | State |
 | --- | --- |
 | 0. Set up | Done |
-| 1. Live data pipeline | Built and collecting. 48-hour check in progress |
+| 1. Live data pipeline | Done. Ran every hour for 48 hours, 27 to 29 Dec 2026 |
 | 2. Live dashboard | Done and online |
 | 3. First ML model, and search for a place | Done |
 | 4. Air quality: AQI and PM2.5 forecast | Done |
@@ -21,7 +21,7 @@ Every value shows its source, its age, and whether it was measured or modelled.
 | 6. Scenario Lab | Done |
 | 7. Roads and live traffic | Done. Live speeds show only on your own computer |
 | 8. Assistant and reports | Done. The optional Gemini helper is untried with a real key |
-| 9. Test, polish, launch | Done, apart from the 48-hour check and a person following this README |
+| 9. Test, polish, launch | Done, apart from a person following this README |
 
 Every step is in the [build plan](docs/PLAN.md).
 
@@ -204,7 +204,7 @@ To collect on your own computer instead: `python -m nexora.collector --every 60`
 
 ## Phase 1 is done when
 
-- [ ] `collect` has run on its own for 48 hours
+- [x] `collect` has run on its own for 48 hours
 - [x] All six cities have METAR readings
 - [x] The number of OpenAQ stations in each city is recorded
 

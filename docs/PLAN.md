@@ -42,7 +42,7 @@ Setup commands are in the [README](../README.md).
 
 **Done when:** `streamlit run app.py` opens, and changing the city changes the coordinates shown.
 
-### Phase 1: Live data pipeline (built, 48-hour check running)
+### Phase 1: Live data pipeline (done, 48-hour check passed 29 Dec 2026)
 
 - [x] Define the shared record in `schema.py`, so a value without a source, unit or time is rejected
 - [x] Write `metar.py`: one request for all six airports, asking for the last 3 hours each time so gaps fill themselves
