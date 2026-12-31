@@ -1,26 +1,26 @@
 {
   "metar": {
-    "last_run": "2026-12-31T16:17:36+00:00",
-    "last_success": "2026-12-31T16:17:36+00:00",
+    "last_run": "2026-12-31T17:17:46+00:00",
+    "last_success": "2026-12-31T17:17:46+00:00",
     "state": "ok",
     "detail": "180 values fetched, 60 new"
   },
   "open_meteo": {
-    "last_run": "2026-12-31T16:17:37+00:00",
-    "last_success": "2026-12-31T16:17:37+00:00",
+    "last_run": "2026-12-31T17:17:46+00:00",
+    "last_success": "2026-12-31T17:17:46+00:00",
     "state": "ok",
     "detail": "1758 values fetched, 30 new"
   },
   "openaq": {
-    "last_run": "2026-12-31T16:17:37+00:00",
-    "last_success": "2026-12-31T16:17:37+00:00",
+    "last_run": "2026-12-31T17:17:47+00:00",
+    "last_success": "2026-12-31T17:17:47+00:00",
     "state": "ok",
     "detail": "276 values fetched, 8 new"
   },
   "openaq_hours": {
-    "last_run": "2026-12-31T16:19:33+00:00",
-    "last_success": "2026-12-31T16:19:33+00:00",
+    "last_run": "2026-12-31T17:19:42+00:00",
+    "last_success": "2026-12-31T17:19:42+00:00",
     "state": "ok",
-    "detail": "1807 values fetched, 8 new"
+    "detail": "1548 values fetched, 8 new"
   }
 }
